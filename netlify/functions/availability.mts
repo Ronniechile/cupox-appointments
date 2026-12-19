@@ -24,4 +24,13 @@ export default async (req: Request) => {
   return Response.json({ date, ...result }, { headers: { "cache-control": "no-store" } });
 };
 
-export const config: Config = { path: "/api/availability", method: "GET" };
+export const config: Config = {
+  path: "/api/availability",
+  method: "GET",
+  rateLimit: {
+    windowSize: 60,
+    windowLimit: 30,
+    aggregateBy: ["ip"],
+    action: "rate_limit",
+  },
+};

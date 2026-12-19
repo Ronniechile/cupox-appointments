@@ -9,4 +9,13 @@ export default async () => {
   );
 };
 
-export const config: Config = { path: "/api/catalog", method: "GET" };
+export const config: Config = {
+  path: "/api/catalog",
+  method: "GET",
+  rateLimit: {
+    windowSize: 60,
+    windowLimit: 60,
+    aggregateBy: ["ip"],
+    action: "rate_limit",
+  },
+};
