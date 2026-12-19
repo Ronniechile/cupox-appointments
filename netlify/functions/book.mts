@@ -82,7 +82,7 @@ export const config: Config = {
   path: "/api/appointments",
   method: "POST",
   rateLimit: {
-    windowSize: 900,
+    windowSize: 180,
     windowLimit: 5,
     aggregateBy: ["ip"],
     action: "rate_limit",
