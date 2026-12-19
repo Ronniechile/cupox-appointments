@@ -2,7 +2,7 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 
-export function createOwnerPortal({ api, mountTurnstile, resetTurnstile }) {
+export function createOwnerPortal({ api }) {
   let authMode = "signin";
   let ownerBusiness = null;
   let loading = false;
@@ -18,7 +18,6 @@ export function createOwnerPortal({ api, mountTurnstile, resetTurnstile }) {
     authMode = mode;
     const isSignup = mode === "signup";
     $("#owner-name-field").hidden = !isSignup;
-    $("#owner-auth-captcha-wrap").hidden = !isSignup;
     $("#owner-auth-form [name=password]").autocomplete = isSignup ? "new-password" : "current-password";
     $("#owner-auth-submit").textContent = isSignup ? "Crear cuenta" : "Iniciar sesión";
     $("#owner-auth-title").textContent = isSignup ? "Crea tu cuenta de negocio" : "Administra tu negocio";
@@ -26,8 +25,6 @@ export function createOwnerPortal({ api, mountTurnstile, resetTurnstile }) {
     document.querySelectorAll("[data-owner-mode]").forEach((button) => {
       button.setAttribute("aria-pressed", String(button.dataset.ownerMode === mode));
     });
-    if (isSignup) mountTurnstile("owner-auth-captcha", "#owner-auth-form", "signup");
-    else resetTurnstile("owner-auth-captcha", "#owner-auth-form");
   };
 
   const setBusinessForm = (form, business) => {
@@ -115,23 +112,17 @@ export function createOwnerPortal({ api, mountTurnstile, resetTurnstile }) {
       error.textContent = "La contraseña debe tener al menos 8 caracteres.";
       return;
     }
-    if (signup && !String(values.turnstileToken ?? "")) {
-      error.textContent = "Completa la verificación de seguridad.";
-      return;
-    }
-
     const submit = $("#owner-auth-submit");
     submit.disabled = true;
     submit.textContent = signup ? "Creando cuenta…" : "Ingresando…";
     try {
       const body = signup
-        ? { name: String(values.name).trim(), email, password, turnstileToken: values.turnstileToken, website: values.website }
+        ? { name: String(values.name).trim(), email, password, website: values.website }
         : { email, password };
       await api(signup ? "/api/auth/sign-up/email" : "/api/auth/sign-in/email", {
         method: "POST",
         body: JSON.stringify(body),
       });
-      if (signup) resetTurnstile("owner-auth-captcha", "#owner-auth-form");
       form.reset();
       const authenticated = await load();
       if (authenticated) status(signup ? "Cuenta creada. Ahora registra los datos de tu negocio." : "Sesión iniciada.");
@@ -140,7 +131,6 @@ export function createOwnerPortal({ api, mountTurnstile, resetTurnstile }) {
       error.textContent = signup
         ? "No pudimos crear la cuenta. Revisa los datos e inténtalo otra vez."
         : "No pudimos iniciar sesión. Revisa tu correo y contraseña.";
-      if (signup) resetTurnstile("owner-auth-captcha", "#owner-auth-form");
     } finally {
       submit.disabled = false;
       submit.textContent = signup ? "Crear cuenta" : "Iniciar sesión";

@@ -66,10 +66,6 @@ async function authenticate(request: Request, path: string) {
 
     const body = await readBody(request);
     if (!body || hasHoneypot(body)) return error(400, "Solicitud inválida.");
-    if (!(await verifyTurnstile(text(body.turnstileToken), "signup"))) {
-      return error(422, "No pudimos verificar el formulario. Completa la comprobación e inténtalo otra vez.");
-    }
-
     const forwardedHeaders = new Headers(request.headers);
     forwardedHeaders.delete("content-length");
     forwardedHeaders.delete("transfer-encoding");
