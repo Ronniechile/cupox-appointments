@@ -66,7 +66,7 @@ async function api(path, options = {}) {
   return data;
 }
 
-function mountTurnstile(containerId, formSelector, attempt = 0) {
+function mountTurnstile(containerId, formSelector, action, attempt = 0) {
   const container = $(`#${containerId}`);
   if (!container || container.dataset.widgetId) return;
   if (!state.turnstileSiteKey) {
@@ -74,7 +74,7 @@ function mountTurnstile(containerId, formSelector, attempt = 0) {
     return;
   }
   if (!window.turnstile?.render) {
-    if (attempt < 12) window.setTimeout(() => mountTurnstile(containerId, formSelector, attempt + 1), 400);
+    if (attempt < 12) window.setTimeout(() => mountTurnstile(containerId, formSelector, action, attempt + 1), 400);
     else container.textContent = "No pudimos cargar la verificación. Recarga la página e inténtalo otra vez.";
     return;
   }
@@ -83,6 +83,7 @@ function mountTurnstile(containerId, formSelector, attempt = 0) {
   const tokenField = form?.elements.namedItem("turnstileToken");
   const widgetId = window.turnstile.render(container, {
     sitekey: state.turnstileSiteKey,
+    action,
     callback: (token) => { if (tokenField) tokenField.value = token; },
     "expired-callback": () => { if (tokenField) tokenField.value = ""; },
     "error-callback": () => { if (tokenField) tokenField.value = ""; },
@@ -134,7 +135,7 @@ function goStep(step, { scroll = true } = {}) {
     li.classList.toggle("is-done", n < cur);
   });
   if (scroll) $("#paso-negocio").scrollIntoView({ behavior: "smooth", block: "start" });
-  if (step === 4) mountTurnstile("booking-captcha", "#book-form");
+  if (step === 4) mountTurnstile("booking-captcha", "#book-form", "booking");
 }
 
 function renderSummary(code) {

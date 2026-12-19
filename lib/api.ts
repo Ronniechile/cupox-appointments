@@ -66,7 +66,7 @@ async function authenticate(request: Request, path: string) {
 
     const body = await readBody(request);
     if (!body || hasHoneypot(body)) return error(400, "Solicitud inválida.");
-    if (!(await verifyTurnstile(text(body.turnstileToken)))) {
+    if (!(await verifyTurnstile(text(body.turnstileToken), "signup"))) {
       return error(422, "No pudimos verificar el formulario. Completa la comprobación e inténtalo otra vez.");
     }
 
@@ -196,7 +196,7 @@ async function ownerApi(request: Request, path: string) {
     if (limited) return limited;
     const body = await readBody(request);
     if (!body || hasHoneypot(body)) return error(400, "Solicitud inválida.");
-    if (!(await verifyTurnstile(text(body.turnstileToken)))) {
+    if (!(await verifyTurnstile(text(body.turnstileToken), "business_create"))) {
       return error(422, "No pudimos verificar el formulario. Completa la comprobación e inténtalo otra vez.");
     }
     const fields = validBusinessFields(body);
@@ -370,7 +370,7 @@ async function bookingApi(request: Request) {
   if (limited) return limited;
   const body = await readBody(request);
   if (!body || hasHoneypot(body)) return error(400, "Solicitud inválida.");
-  if (!(await verifyTurnstile(text(body.turnstileToken)))) {
+  if (!(await verifyTurnstile(text(body.turnstileToken), "booking"))) {
     return error(422, "No pudimos verificar el formulario. Completa la comprobación e inténtalo otra vez.");
   }
 

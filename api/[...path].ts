@@ -1,5 +1,13 @@
 import { handleApi } from "../lib/api.js";
 
-export default async function handler(request: Request) {
+export function GET(request: Request) {
+  return handleApi(request);
+}
+
+export function POST(request: Request) {
+  return handleApi(request);
+}
+
+export function OPTIONS(request: Request) {
   return handleApi(request);
 }
