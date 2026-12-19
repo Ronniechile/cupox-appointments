@@ -27,13 +27,6 @@ export function createOwnerPortal({ api }) {
     });
   };
 
-  const setBusinessForm = (form, business) => {
-    form.elements.name.value = business.name ?? "";
-    form.elements.sector.value = business.sector ?? "belleza";
-    form.elements.tagline.value = business.tagline ?? "";
-    form.elements.address.value = business.address ?? "";
-  };
-
   const renderServices = (services = []) => {
     const container = $("#owner-service-list");
     if (!services.length) {
@@ -60,6 +53,48 @@ export function createOwnerPortal({ api }) {
       .join("");
   };
 
+  const createBookingLink = (businessId) => {
+    const url = new URL("/", window.location.origin);
+    url.searchParams.set("negocio", businessId);
+    url.hash = "reservar";
+    return url.toString();
+  };
+
+  const renderBookings = (bookings = []) => {
+    const container = $("#owner-bookings-list");
+    if (!bookings.length) {
+      container.innerHTML = '<p class="owner-empty">Aún no tienes reservas próximas.</p>';
+      return;
+    }
+
+    container.innerHTML = bookings.map((booking) => {
+      const [year, month, day] = String(booking.date).split("-");
+      const displayDate = year && month && day ? `${day}/${month}/${year}` : booking.date;
+      return `
+        <article class="owner-booking">
+          <div class="owner-booking-time"><time datetime="${esc(booking.date)}T${esc(booking.time)}">${esc(displayDate)} · ${esc(booking.time)}</time></div>
+          <div class="owner-booking-details"><strong>${esc(booking.customerName)}</strong><span>${esc(booking.serviceName)}</span></div>
+        </article>`;
+    }).join("");
+  };
+
+  async function loadBookings() {
+    const container = $("#owner-bookings-list");
+    container.setAttribute("aria-busy", "true");
+    $("#owner-bookings-feedback").textContent = "";
+    try {
+      const { appointments = [] } = await api("/api/businesses/me/appointments");
+      renderBookings(appointments);
+      return true;
+    } catch (requestError) {
+      container.innerHTML = '<p class="owner-empty">No pudimos cargar las reservas.</p>';
+      $("#owner-bookings-feedback").textContent = requestError.message || "Inténtalo de nuevo.";
+      return false;
+    } finally {
+      container.removeAttribute("aria-busy");
+    }
+  }
+
   async function load() {
     if (loading) return false;
     loading = true;
@@ -72,8 +107,12 @@ export function createOwnerPortal({ api }) {
       $("#owner-onboarding").hidden = Boolean(business);
       $("#owner-management").hidden = !business;
       if (business) {
-        setBusinessForm($("#owner-profile-form"), business);
         renderServices(business.services);
+        const hasReachedFreeServiceLimit = business.plan === "free" && business.services.length >= 1;
+        $("#owner-service-create").hidden = hasReachedFreeServiceLimit;
+        $("#owner-service-limit").hidden = !hasReachedFreeServiceLimit;
+        $("#owner-booking-link").value = createBookingLink(business.id);
+        await loadBookings();
       }
       return true;
     } catch (error) {
@@ -168,24 +207,6 @@ export function createOwnerPortal({ api }) {
     }
   });
 
-  $("#owner-profile-form").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const values = Object.fromEntries(new FormData(form));
-    const error = $("#owner-profile-error");
-    error.textContent = "";
-    try {
-      await api("/api/businesses/me", {
-        method: "PUT",
-        body: JSON.stringify({ name: values.name, sector: values.sector, tagline: values.tagline, address: values.address }),
-      });
-      await load();
-      status("Perfil actualizado.");
-    } catch (requestError) {
-      error.textContent = requestError.message || "No pudimos guardar el perfil.";
-    }
-  });
-
   $("#owner-service-create").addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -210,6 +231,32 @@ export function createOwnerPortal({ api }) {
     } catch (requestError) {
       error.textContent = requestError.message || "No pudimos agregar el servicio.";
     }
+  });
+
+  $("#owner-copy-link").addEventListener("click", async () => {
+    const link = $("#owner-booking-link");
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(link.value);
+      } else {
+        link.focus();
+        link.select();
+        if (!document.execCommand("copy")) throw new Error("No se pudo copiar el enlace.");
+      }
+      status("Enlace copiado. Ya puedes compartirlo con tus clientes.");
+    } catch {
+      link.focus();
+      link.select();
+      status("No se pudo copiar automáticamente. Selecciona el enlace y cópialo.", true);
+    }
+  });
+
+  $("#owner-bookings-refresh").addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    const loaded = await loadBookings();
+    if (loaded) $("#owner-bookings-feedback").textContent = "Reservas actualizadas.";
+    button.disabled = false;
   });
 
   $("#owner-service-list").addEventListener("submit", async (event) => {

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, gte, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import {
   appointments,
@@ -32,7 +32,7 @@ import {
   rowsOf,
   toAppointment,
 } from "./appointments.js";
-import { isSlotBookable, isValidDate, nowIn, slotsFor, toMinutes } from "./schedule.js";
+import { isSlotBookable, isValidDate, nowIn, slotsFor, toHHMM, toMinutes } from "./schedule.js";
 import { enforceRateLimit, verifyTurnstile } from "./security.js";
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -229,6 +229,28 @@ async function ownerApi(request: Request, path: string) {
     return Response.json({ business: result?.business ?? null }, { headers: NO_STORE });
   }
 
+  if (path === "/api/businesses/me/appointments" && request.method === "GET") {
+    const result = await getOwnedBusiness(userId);
+    if (!result) return error(404, "Primero registra tu negocio.");
+    const today = nowIn(result.row.timezone);
+    const bookingRows = await db
+      .select()
+      .from(appointments)
+      .where(and(eq(appointments.businessId, result.row.id), eq(appointments.status, "confirmed"), gte(appointments.date, today.date)))
+      .orderBy(asc(appointments.date), asc(appointments.startMinute))
+      .limit(100);
+    const serviceNames = new Map(result.serviceRows.map((service) => [service.id, service.name]));
+    const upcomingBookings = bookingRows.filter((booking) => isUpcoming(booking, result.row.timezone));
+    return Response.json({
+      appointments: upcomingBookings.map((booking) => ({
+        date: booking.date,
+        time: toHHMM(booking.startMinute),
+        customerName: booking.customerName,
+        serviceName: serviceNames.get(booking.serviceId) ?? "Servicio",
+      })),
+    }, { headers: NO_STORE });
+  }
+
   if (path === "/api/businesses/me" && request.method === "PUT") {
     const body = await readBody(request);
     if (!body) return error(400, "Solicitud inválida.");
@@ -264,19 +286,39 @@ async function ownerApi(request: Request, path: string) {
     if (Object.keys(parsed.errors).length) {
       return Response.json({ error: "Revisa los datos del servicio.", fieldErrors: parsed.errors }, { status: 422 });
     }
-    const [created] = await db
-      .insert(services)
-      .values({
-        id: randomUUID(),
-        businessId: result.row.id,
-        name: String(parsed.values.name),
-        description: String(parsed.values.description),
-        durationMinutes: Number(parsed.values.durationMinutes),
-        priceCLP: Number(parsed.values.priceCLP),
-        position: result.serviceRows.length,
-      })
-      .returning();
-    return Response.json({ service: created }, { status: 201, headers: NO_STORE });
+    const creation = await db.transaction(async (tx) => {
+      const [lockedBusiness] = await tx
+        .select({ id: businesses.id, plan: businesses.plan })
+        .from(businesses)
+        .where(and(eq(businesses.id, result.row.id), eq(businesses.ownerUserId, userId)))
+        .for("update");
+      if (!lockedBusiness) return { missingBusiness: true as const };
+
+      const [serviceCountRow] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(services)
+        .where(eq(services.businessId, lockedBusiness.id));
+      const serviceCount = Number(serviceCountRow?.count ?? 0);
+      if (lockedBusiness.plan === "free" && serviceCount >= 1) return { limitReached: true as const };
+
+      const [created] = await tx
+        .insert(services)
+        .values({
+          id: randomUUID(),
+          businessId: lockedBusiness.id,
+          name: String(parsed.values.name),
+          description: String(parsed.values.description),
+          durationMinutes: Number(parsed.values.durationMinutes),
+          priceCLP: Number(parsed.values.priceCLP),
+          position: serviceCount,
+        })
+        .returning();
+      return { created };
+    });
+    if ("missingBusiness" in creation) return error(404, "Primero registra tu negocio.");
+    if ("limitReached" in creation) return error(409, "El plan gratis permite un solo servicio. Edita el que ya tienes.");
+    if (!creation.created) return error(500, "No pudimos agregar el servicio.");
+    return Response.json({ service: creation.created }, { status: 201, headers: NO_STORE });
   }
 
   const serviceMatch = path.match(/^\/api\/businesses\/me\/services\/([^/]+)$/);
