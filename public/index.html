@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cupox · Reserva tu cupo en minutos</title>
+  <meta name="description" content="Cupox: reserva citas en centros de belleza, automotoras y centros médicos sin llamar ni esperar." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#reservar" data-nav="reservar" aria-label="Cupox, inicio">
+      <span class="brand-mark" aria-hidden="true"></span>cupox
+    </a>
+    <nav class="nav" aria-label="Principal">
+      <a href="#reservar" data-nav="reservar" class="nav-link">Reservar</a>
+      <a href="#mi-reserva" data-nav="mi-reserva" class="nav-link">Mi reserva</a>
+    </nav>
+  </header>
+
+  <!-- ============ RESERVAR ============ -->
+  <main id="view-reservar" class="view">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Belleza · Automotriz · Salud</p>
+        <h1>Tu cupo,<br /><em>sin llamar</em> a nadie.</h1>
+        <p class="lede">Elige el lugar, el servicio y la hora que te acomoda. Recibes un código de reserva al instante y puedes cancelarla tú mismo cuando quieras.</p>
+        <a href="#paso-negocio" class="btn btn-ink">Empezar mi reserva <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="stub stub-a"><span>CPX</span><b>10:15</b><i>Corte y brushing</i></div>
+        <div class="stub stub-b"><span>CPX</span><b>09:30</b><i>Mantención 10.000 km</i></div>
+        <div class="stub stub-c"><span>CPX</span><b>17:45</b><i>Dermatología</i></div>
+      </div>
+    </section>
+
+    <section class="booking" id="paso-negocio">
+      <div class="flow">
+        <ol class="steps" aria-label="Pasos de la reserva">
+          <li data-step-ind="1"><span>01</span>Lugar</li>
+          <li data-step-ind="2"><span>02</span>Servicio</li>
+          <li data-step-ind="3"><span>03</span>Fecha y hora</li>
+          <li data-step-ind="4"><span>04</span>Tus datos</li>
+        </ol>
+
+        <!-- Paso 1 -->
+        <div class="step" data-step="1">
+          <div class="step-head">
+            <h2>¿Dónde quieres tu cita?</h2>
+            <div class="chips" role="group" aria-label="Filtrar por rubro" id="sector-filter"></div>
+          </div>
+          <div class="business-list" id="business-list">
+            <div class="skeleton sk-card"></div><div class="skeleton sk-card"></div><div class="skeleton sk-card"></div>
+          </div>
+        </div>
+
+        <!-- Paso 2 -->
+        <div class="step" data-step="2" hidden>
+          <div class="step-head">
+            <button class="back" data-back="1" type="button">← Cambiar lugar</button>
+            <h2>¿Qué necesitas en <span id="svc-business-name"></span>?</h2>
+          </div>
+          <div class="service-list" id="service-list"></div>
+        </div>
+
+        <!-- Paso 3 -->
+        <div class="step" data-step="3" hidden>
+          <div class="step-head">
+            <button class="back" data-back="2" type="button">← Cambiar servicio</button>
+            <h2>Elige día y hora</h2>
+          </div>
+          <div class="date-strip-wrap">
+            <button class="strip-nav" data-strip="-1" type="button" aria-label="Días anteriores">‹</button>
+            <div class="date-strip" id="date-strip" role="listbox" aria-label="Días disponibles"></div>
+            <button class="strip-nav" data-strip="1" type="button" aria-label="Días siguientes">›</button>
+          </div>
+          <div id="slots" class="slots" aria-live="polite"></div>
+        </div>
+
+        <!-- Paso 4 -->
+        <div class="step" data-step="4" hidden>
+          <div class="step-head">
+            <button class="back" data-back="3" type="button">← Cambiar hora</button>
+            <h2>¿A nombre de quién reservamos?</h2>
+          </div>
+          <form id="book-form" class="form" novalidate>
+            <label class="field">
+              <span>Nombre completo</span>
+              <input name="name" autocomplete="name" required maxlength="80" placeholder="Valentina Riquelme" />
+              <small class="field-error" data-error="name"></small>
+            </label>
+            <label class="field">
+              <span>Correo electrónico</span>
+              <input name="email" type="email" autocomplete="email" required maxlength="120" placeholder="vale.riquelme@correo.cl" />
+              <small class="field-error" data-error="email"></small>
+            </label>
+            <label class="field">
+              <span>Teléfono <em>(opcional)</em></span>
+              <input name="phone" type="tel" autocomplete="tel" maxlength="20" placeholder="+56 9 6183 4207" />
+              <small class="field-error" data-error="phone"></small>
+            </label>
+            <label class="field field-wide">
+              <span>Comentarios <em>(opcional)</em></span>
+              <textarea name="notes" rows="3" maxlength="500" placeholder="Ej.: patente del auto, alergias, preferencias…"></textarea>
+              <small class="field-error" data-error="notes"></small>
+            </label>
+            <p class="form-error" id="form-error" role="alert"></p>
+            <button class="btn btn-accent field-wide" type="submit" id="book-submit">Confirmar reserva</button>
+            <p class="fine field-wide">Usamos tu correo solo para identificar tu reserva. Guarda el código que te entregaremos.</p>
+          </form>
+        </div>
+
+        <!-- Confirmación -->
+        <div class="step" data-step="done" hidden>
+          <div class="done" id="done"></div>
+        </div>
+      </div>
+
+      <aside class="rail" aria-label="Resumen de tu reserva">
+        <div class="ticket" id="summary">
+          <div class="ticket-top">
+            <span class="ticket-label">Tu boleto</span>
+            <span class="ticket-code mono" id="sum-code">CPX-······</span>
+          </div>
+          <dl class="ticket-rows">
+            <div><dt>Lugar</dt><dd id="sum-business">—</dd></div>
+            <div><dt>Servicio</dt><dd id="sum-service">—</dd></div>
+            <div><dt>Día</dt><dd id="sum-date">—</dd></div>
+            <div><dt>Hora</dt><dd id="sum-time" class="mono">—</dd></div>
+          </dl>
+          <div class="ticket-perf" aria-hidden="true"></div>
+          <div class="ticket-foot">
+            <span>Total</span><strong id="sum-price">—</strong>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="how">
+      <h2>Cómo funciona</h2>
+      <ol>
+        <li><b>Elige</b> el lugar y el servicio. Ves el precio y la duración antes de reservar.</li>
+        <li><b>Toma tu cupo</b> entre los horarios libres reales del día que prefieras.</li>
+        <li><b>Guarda tu código</b>. Con él y tu correo puedes revisar o cancelar tu cita.</li>
+      </ol>
+    </section>
+  </main>
+
+  <!-- ============ MI RESERVA ============ -->
+  <main id="view-mi-reserva" class="view" hidden>
+    <section class="lookup">
+      <div class="lookup-copy">
+        <p class="eyebrow">Mi reserva</p>
+        <h1>Revisa o cancela<br />tu <em>cupo</em>.</h1>
+        <p class="lede">Ingresa el código que recibiste al reservar (por ejemplo <span class="mono">CPX-7KQ2MD</span>) y el correo que usaste.</p>
+        <form id="lookup-form" class="form form-tight" novalidate>
+          <label class="field">
+            <span>Código de reserva</span>
+            <input name="code" class="mono" required autocomplete="off" placeholder="CPX-XXXXXX" maxlength="12" />
+          </label>
+          <label class="field">
+            <span>Correo electrónico</span>
+            <input name="email" type="email" required autocomplete="email" placeholder="tu@correo.cl" />
+          </label>
+          <p class="form-error" id="lookup-error" role="alert"></p>
+          <button class="btn btn-ink" type="submit">Buscar reserva</button>
+        </form>
+        <div id="saved" class="saved"></div>
+      </div>
+      <div id="lookup-result" class="lookup-result" aria-live="polite">
+        <div class="empty">
+          <div class="empty-stub" aria-hidden="true"></div>
+          <p>Aquí aparecerá tu boleto.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span class="brand small"><span class="brand-mark" aria-hidden="true"></span>cupox</span>
+    <span>Reservas para centros de belleza, automotoras y centros médicos.</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
