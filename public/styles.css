@@ -61,13 +61,13 @@ em { font-style: normal; }
 }
 .brand.small { font-size: 18px; }
 .brand-mark {
-  width: 26px; height: 18px; background: var(--accent); border-radius: 4px;
-  -webkit-mask: radial-gradient(circle 4px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat,
-                radial-gradient(circle 4px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
-          mask: radial-gradient(circle 4px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat,
-                radial-gradient(circle 4px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+  width: 36px; height: 36px; flex: 0 0 auto; overflow: hidden; border-radius: 8px; background: #fff;
 }
-.brand.small .brand-mark { width: 20px; height: 14px; }
+.brand-mark img {
+  display: block; width: 200%; height: 200%; max-width: none; object-fit: cover;
+  transform: translate(-25%, -12%);
+}
+.brand.small .brand-mark { width: 28px; height: 28px; border-radius: 6px; }
 .nav { display: flex; gap: 6px; }
 .nav-link {
   padding: 9px 16px; border-radius: 999px; color: var(--ink-2); text-decoration: none; font-weight: 600; font-size: 15px;

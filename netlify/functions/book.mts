@@ -78,4 +78,13 @@ export default async (req: Request) => {
   return Response.json(present(created), { status: 201 });
 };
 
-export const config: Config = { path: "/api/appointments", method: "POST" };
+export const config: Config = {
+  path: "/api/appointments",
+  method: "POST",
+  rateLimit: {
+    windowSize: 180,
+    windowLimit: 5,
+    aggregateBy: ["ip"],
+    action: "rate_limit",
+  },
+};

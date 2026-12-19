@@ -12,6 +12,13 @@ export type Service = {
 // Horario por día de la semana (0 = domingo … 6 = sábado). null = cerrado.
 export type DayHours = { open: string; close: string } | null;
 
+const FREE_HOURS: DayHours[] = [
+  null,
+  ...Array.from({ length: 6 }, () => ({ open: "08:00", close: "19:00" })),
+];
+
+export const FREE_SLOT_STEP_MINUTES = 30;
+
 export type Business = {
   id: string;
   name: string;
@@ -37,16 +44,8 @@ export const businesses: Business[] = [
     tagline: "Peluquería, color y cuidado de uñas",
     address: "Av. Italia 1452, Ñuñoa",
     timezone: "America/Santiago",
-    slotStepMinutes: 15,
-    hours: [
-      null,
-      { open: "10:00", close: "19:30" },
-      { open: "10:00", close: "19:30" },
-      { open: "10:00", close: "19:30" },
-      { open: "10:00", close: "20:30" },
-      { open: "10:00", close: "20:30" },
-      { open: "10:00", close: "16:00" },
-    ],
+    slotStepMinutes: FREE_SLOT_STEP_MINUTES,
+    hours: FREE_HOURS,
     services: [
       { id: "corte-brushing", name: "Corte y brushing", description: "Lavado, corte a tijera y secado con forma.", durationMinutes: 45, priceCLP: 18900 },
       { id: "coloracion", name: "Coloración completa", description: "Color de raíz a puntas con matizado.", durationMinutes: 120, priceCLP: 46500 },
@@ -62,16 +61,8 @@ export const businesses: Business[] = [
     tagline: "Venta, mantención y revisiones",
     address: "Av. Vicuña Mackenna 7120, La Florida",
     timezone: "America/Santiago",
-    slotStepMinutes: 30,
-    hours: [
-      null,
-      { open: "09:00", close: "18:00" },
-      { open: "09:00", close: "18:00" },
-      { open: "09:00", close: "18:00" },
-      { open: "09:00", close: "18:00" },
-      { open: "09:00", close: "18:00" },
-      { open: "09:00", close: "13:30" },
-    ],
+    slotStepMinutes: FREE_SLOT_STEP_MINUTES,
+    hours: FREE_HOURS,
     services: [
       { id: "test-drive", name: "Prueba de manejo", description: "Conduce el modelo que te interesa junto a un asesor.", durationMinutes: 30, priceCLP: 0 },
       { id: "cambio-aceite", name: "Cambio de aceite y filtro", description: "Aceite sintético, filtro y revisión de niveles.", durationMinutes: 60, priceCLP: 38500 },
@@ -87,16 +78,8 @@ export const businesses: Business[] = [
     tagline: "Consultas, especialidades y exámenes",
     address: "Los Militares 5890, Las Condes",
     timezone: "America/Santiago",
-    slotStepMinutes: 15,
-    hours: [
-      null,
-      { open: "08:30", close: "20:00" },
-      { open: "08:30", close: "20:00" },
-      { open: "08:30", close: "20:00" },
-      { open: "08:30", close: "20:00" },
-      { open: "08:30", close: "19:00" },
-      { open: "09:00", close: "14:00" },
-    ],
+    slotStepMinutes: FREE_SLOT_STEP_MINUTES,
+    hours: FREE_HOURS,
     services: [
       { id: "medicina-general", name: "Medicina general", description: "Consulta presencial con médico general.", durationMinutes: 30, priceCLP: 26500 },
       { id: "pediatria", name: "Pediatría", description: "Control sano o consulta por morbilidad.", durationMinutes: 30, priceCLP: 31000 },
