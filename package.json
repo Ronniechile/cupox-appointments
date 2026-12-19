@@ -3,16 +3,21 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "npx --yes netlify-cli dev",
-    "db:generate": "drizzle-kit generate"
+    "dev": "node --env-file-if-exists=/vercel/share/.env.project --env-file-if-exists=.env.development.local $(command -v npx) --yes netlify-cli dev",
+    "db:generate": "drizzle-kit generate",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@netlify/database": "^2.0.4",
     "@netlify/functions": "^7.0.0",
-    "drizzle-orm": "^1.0.0-beta.22"
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
+    "better-auth": "^1.7.31",
+    "drizzle-orm": "^1.0.0-beta.22",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "drizzle-kit": "^1.0.0-beta.22",
     "typescript": "^7.0.2"
   }

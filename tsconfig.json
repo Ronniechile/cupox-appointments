@@ -9,5 +9,5 @@
     "types": ["node"],
     "allowImportingTsExtensions": false
   },
-  "include": ["db", "lib", "netlify/functions", "drizzle.config.ts"]
+  "include": ["api", "db", "lib", "netlify/functions", "drizzle.config.ts"]
 }

@@ -1,0 +1,68 @@
+import { createHash } from "node:crypto";
+import { Ratelimit } from "@upstash/ratelimit";
+import { Redis } from "@upstash/redis";
+
+let redisClient: Redis | null = null;
+const limiters = new Map<string, Ratelimit>();
+
+function getLimiter(name: string, count: number, window: string) {
+  const cached = limiters.get(name);
+  if (cached) return cached;
+
+  const url = process.env.KV_REST_API_URL;
+  const token = process.env.KV_REST_API_TOKEN;
+  if (!url || !token) throw new Error("Shared rate-limit storage is not configured.");
+
+  redisClient ??= new Redis({ url, token });
+  const limiter = new Ratelimit({
+    redis: redisClient,
+    limiter: Ratelimit.slidingWindow(count, window as `${number} ${"s" | "m" | "h" | "d"}`),
+    prefix: `cupox:${name}`,
+  });
+  limiters.set(name, limiter);
+  return limiter;
+}
+
+function requestKey(request: Request) {
+  const address =
+    request.headers.get("x-nf-client-connection-ip") ??
+    request.headers.get("x-real-ip") ??
+    request.headers.get("x-forwarded-for")?.split(",", 1)[0]?.trim() ??
+    "unknown";
+  return createHash("sha256").update(address).digest("hex");
+}
+
+export async function enforceRateLimit(
+  request: Request,
+  name: string,
+  count: number,
+  window: string,
+) {
+  try {
+    const result = await getLimiter(name, count, window).limit(requestKey(request));
+    if (result.success) return null;
+    return Response.json({ error: "Demasiados intentos. Espera un momento y vuelve a intentarlo." }, { status: 429 });
+  } catch {
+    return Response.json({ error: "El servicio está temporalmente ocupado. Intenta nuevamente." }, { status: 503 });
+  }
+}
+
+export async function verifyTurnstile(token: string) {
+  const secret = process.env.TURNSTILE_SECRET_KEY;
+  if (!secret || !token || token.length > 2048) return false;
+
+  try {
+    const body = new URLSearchParams({ secret, response: token });
+    const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body,
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!response.ok) return false;
+    const result = (await response.json()) as { success?: boolean };
+    return result.success === true;
+  } catch {
+    return false;
+  }
+}
