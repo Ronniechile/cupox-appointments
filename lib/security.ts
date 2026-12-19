@@ -47,9 +47,15 @@ export async function enforceRateLimit(
   }
 }
 
-export async function verifyTurnstile(token: string) {
+export async function verifyTurnstile(token: string, expectedAction: string) {
   const secret = process.env.TURNSTILE_SECRET_KEY;
-  if (!secret || !token || token.length > 2048) return false;
+  const expectedHostnames = new Set(
+    (process.env.TURNSTILE_HOSTNAMES ?? "")
+      .split(",")
+      .map((hostname) => hostname.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  if (!secret || !token || token.length > 2048 || expectedHostnames.size === 0) return false;
 
   try {
     const body = new URLSearchParams({ secret, response: token });
@@ -57,11 +63,16 @@ export async function verifyTurnstile(token: string) {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body,
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) return false;
-    const result = (await response.json()) as { success?: boolean };
-    return result.success === true;
+    const result = (await response.json()) as { success?: boolean; action?: string; hostname?: string };
+    return (
+      result.success === true &&
+      result.action === expectedAction &&
+      typeof result.hostname === "string" &&
+      expectedHostnames.has(result.hostname.toLowerCase())
+    );
   } catch {
     return false;
   }

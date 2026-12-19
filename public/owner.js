@@ -26,7 +26,7 @@ export function createOwnerPortal({ api, mountTurnstile, resetTurnstile }) {
     document.querySelectorAll("[data-owner-mode]").forEach((button) => {
       button.setAttribute("aria-pressed", String(button.dataset.ownerMode === mode));
     });
-    if (isSignup) mountTurnstile("owner-auth-captcha", "#owner-auth-form");
+    if (isSignup) mountTurnstile("owner-auth-captcha", "#owner-auth-form", "signup");
     else resetTurnstile("owner-auth-captcha", "#owner-auth-form");
   };
 
@@ -78,7 +78,7 @@ export function createOwnerPortal({ api, mountTurnstile, resetTurnstile }) {
         setBusinessForm($("#owner-profile-form"), business);
         renderServices(business.services);
       } else {
-        mountTurnstile("business-captcha", "#owner-business-form");
+        mountTurnstile("business-captcha", "#owner-business-form", "business_create");
       }
       return true;
     } catch (error) {
