@@ -1,16 +1,17 @@
-// Catálogo de negocios que reciben reservas en Cupox.
-// Para sumar un negocio nuevo basta con agregarlo a esta lista.
+import { and, asc, eq, inArray } from "drizzle-orm";
+import { db } from "../db/index.js";
+import { businesses, services, type BusinessRow, type ServiceRow } from "../db/schema.js";
 
 export type Service = {
   id: string;
   name: string;
   description: string;
   durationMinutes: number;
-  priceCLP: number; // 0 = sin costo
+  priceCLP: number;
 };
 
-// Horario por día de la semana (0 = domingo … 6 = sábado). null = cerrado.
 export type DayHours = { open: string; close: string } | null;
+export type Sector = "belleza" | "automotriz" | "salud";
 
 const FREE_HOURS: DayHours[] = [
   null,
@@ -18,11 +19,19 @@ const FREE_HOURS: DayHours[] = [
 ];
 
 export const FREE_SLOT_STEP_MINUTES = 30;
+export const BOOKING_WINDOW_DAYS = 30;
+export const MIN_LEAD_MINUTES = 60;
+
+export const SECTOR_LABELS: Record<Sector, string> = {
+  belleza: "Centro de belleza",
+  automotriz: "Automotora y taller",
+  salud: "Centro médico",
+};
 
 export type Business = {
   id: string;
   name: string;
-  sector: "belleza" | "automotriz" | "salud";
+  sector: Sector;
   sectorLabel: string;
   tagline: string;
   address: string;
@@ -32,67 +41,67 @@ export type Business = {
   services: Service[];
 };
 
-export const BOOKING_WINDOW_DAYS = 30;
-export const MIN_LEAD_MINUTES = 60;
+function toService(row: ServiceRow): Service {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    durationMinutes: row.durationMinutes,
+    priceCLP: row.priceCLP,
+  };
+}
 
-export const businesses: Business[] = [
-  {
-    id: "estudio-malva",
-    name: "Estudio Malva",
-    sector: "belleza",
-    sectorLabel: "Centro de belleza",
-    tagline: "Peluquería, color y cuidado de uñas",
-    address: "Av. Italia 1452, Ñuñoa",
-    timezone: "America/Santiago",
+function toBusiness(row: BusinessRow, serviceRows: ServiceRow[], includeInactive = false): Business {
+  return {
+    id: row.id,
+    name: row.name,
+    sector: row.sector as Sector,
+    sectorLabel: row.sectorLabel,
+    tagline: row.tagline,
+    address: row.address,
+    timezone: row.timezone,
     slotStepMinutes: FREE_SLOT_STEP_MINUTES,
     hours: FREE_HOURS,
-    services: [
-      { id: "corte-brushing", name: "Corte y brushing", description: "Lavado, corte a tijera y secado con forma.", durationMinutes: 45, priceCLP: 18900 },
-      { id: "coloracion", name: "Coloración completa", description: "Color de raíz a puntas con matizado.", durationMinutes: 120, priceCLP: 46500 },
-      { id: "manicure", name: "Manicure semipermanente", description: "Limado, cutícula y esmalte de larga duración.", durationMinutes: 60, priceCLP: 14900 },
-      { id: "limpieza-facial", name: "Limpieza facial profunda", description: "Extracción, exfoliación y mascarilla hidratante.", durationMinutes: 75, priceCLP: 29900 },
-    ],
-  },
-  {
-    id: "automotora-cordillera",
-    name: "Automotora Cordillera",
-    sector: "automotriz",
-    sectorLabel: "Automotora y taller",
-    tagline: "Venta, mantención y revisiones",
-    address: "Av. Vicuña Mackenna 7120, La Florida",
-    timezone: "America/Santiago",
-    slotStepMinutes: FREE_SLOT_STEP_MINUTES,
-    hours: FREE_HOURS,
-    services: [
-      { id: "test-drive", name: "Prueba de manejo", description: "Conduce el modelo que te interesa junto a un asesor.", durationMinutes: 30, priceCLP: 0 },
-      { id: "cambio-aceite", name: "Cambio de aceite y filtro", description: "Aceite sintético, filtro y revisión de niveles.", durationMinutes: 60, priceCLP: 38500 },
-      { id: "mantencion-10k", name: "Mantención 10.000 km", description: "Pauta del fabricante, frenos, luces y escáner.", durationMinutes: 90, priceCLP: 64990 },
-      { id: "pre-revision", name: "Pre revisión técnica", description: "Chequeo de gases, frenos y alineación antes de la PRT.", durationMinutes: 60, priceCLP: 22000 },
-    ],
-  },
-  {
-    id: "centro-medico-aromos",
-    name: "Centro Médico Los Aromos",
-    sector: "salud",
-    sectorLabel: "Centro médico",
-    tagline: "Consultas, especialidades y exámenes",
-    address: "Los Militares 5890, Las Condes",
-    timezone: "America/Santiago",
-    slotStepMinutes: FREE_SLOT_STEP_MINUTES,
-    hours: FREE_HOURS,
-    services: [
-      { id: "medicina-general", name: "Medicina general", description: "Consulta presencial con médico general.", durationMinutes: 30, priceCLP: 26500 },
-      { id: "pediatria", name: "Pediatría", description: "Control sano o consulta por morbilidad.", durationMinutes: 30, priceCLP: 31000 },
-      { id: "dermatologia", name: "Dermatología", description: "Evaluación de piel, lunares y tratamientos.", durationMinutes: 45, priceCLP: 38900 },
-      { id: "toma-muestras", name: "Toma de muestras", description: "Exámenes de sangre y orina. Requiere orden médica.", durationMinutes: 15, priceCLP: 4500 },
-    ],
-  },
-];
+    services: serviceRows.filter((service) => includeInactive || service.active).map(toService),
+  };
+}
 
-export function findBusiness(id: string | null | undefined) {
-  return businesses.find((b) => b.id === id);
+export async function getPublicBusinesses(): Promise<Business[]> {
+  const rows = await db
+    .select()
+    .from(businesses)
+    .where(eq(businesses.status, "active"))
+    .orderBy(asc(businesses.name));
+
+  if (rows.length === 0) return [];
+
+  const serviceRows = await db
+    .select()
+    .from(services)
+    .where(and(inArray(services.businessId, rows.map((row) => row.id)), eq(services.active, true)))
+    .orderBy(asc(services.position), asc(services.name));
+
+  return rows.map((row) => toBusiness(row, serviceRows.filter((service) => service.businessId === row.id)));
+}
+
+export async function findBusiness(id: string | null | undefined, includeInactive = false) {
+  if (!id) return undefined;
+  const conditions = [eq(businesses.id, id)];
+  if (!includeInactive) conditions.push(eq(businesses.status, "active"));
+  const [row] = await db.select().from(businesses).where(and(...conditions)).limit(1);
+  if (!row) return undefined;
+
+  const serviceConditions = [eq(services.businessId, row.id)];
+  if (!includeInactive) serviceConditions.push(eq(services.active, true));
+  const serviceRows = await db
+    .select()
+    .from(services)
+    .where(and(...serviceConditions))
+    .orderBy(asc(services.position), asc(services.name));
+
+  return toBusiness(row, serviceRows, includeInactive);
 }
 
 export function findService(business: Business, id: string | null | undefined) {
-  return business.services.find((s) => s.id === id);
+  return business.services.find((service) => service.id === id);
 }

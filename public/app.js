@@ -1,4 +1,5 @@
-// Cupox — interfaz de reservas (sin dependencias)
+// Cupox — interfaz de reservas
+import { createOwnerPortal } from "./owner.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -44,7 +45,10 @@ const state = {
   time: null,
   step: 1,
   availabilityReq: 0,
+  turnstileSiteKey: "",
 };
+
+let ownerPortal = null;
 
 async function api(path, options = {}) {
   const res = await fetch(path, {
@@ -62,6 +66,40 @@ async function api(path, options = {}) {
   return data;
 }
 
+function mountTurnstile(containerId, formSelector, attempt = 0) {
+  const container = $(`#${containerId}`);
+  if (!container || container.dataset.widgetId) return;
+  if (!state.turnstileSiteKey) {
+    container.textContent = "La verificación no está disponible en este momento.";
+    return;
+  }
+  if (!window.turnstile?.render) {
+    if (attempt < 12) window.setTimeout(() => mountTurnstile(containerId, formSelector, attempt + 1), 400);
+    else container.textContent = "No pudimos cargar la verificación. Recarga la página e inténtalo otra vez.";
+    return;
+  }
+
+  const form = $(formSelector);
+  const tokenField = form?.elements.namedItem("turnstileToken");
+  const widgetId = window.turnstile.render(container, {
+    sitekey: state.turnstileSiteKey,
+    callback: (token) => { if (tokenField) tokenField.value = token; },
+    "expired-callback": () => { if (tokenField) tokenField.value = ""; },
+    "error-callback": () => { if (tokenField) tokenField.value = ""; },
+  });
+  container.dataset.widgetId = String(widgetId);
+}
+
+function resetTurnstile(containerId, formSelector) {
+  const container = $(`#${containerId}`);
+  const form = $(formSelector);
+  const tokenField = form?.elements.namedItem("turnstileToken");
+  if (tokenField) tokenField.value = "";
+  if (container?.dataset.widgetId && window.turnstile?.reset) {
+    window.turnstile.reset(container.dataset.widgetId);
+  }
+}
+
 function toast(msg) {
   const t = $("#toast");
   t.textContent = msg;
@@ -72,16 +110,17 @@ function toast(msg) {
 
 /* ---------------- Vistas ---------------- */
 function showView() {
-  const view = location.hash === "#mi-reserva" ? "mi-reserva" : "reservar";
+  const view = location.hash === "#mi-reserva" ? "mi-reserva" : location.hash === "#mi-negocio" ? "mi-negocio" : "reservar";
   $("#view-reservar").hidden = view !== "reservar";
   $("#view-mi-reserva").hidden = view !== "mi-reserva";
+  $("#view-mi-negocio").hidden = view !== "mi-negocio";
   $$(".nav-link").forEach((a) => (a.dataset.nav === view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   if (view === "mi-reserva") renderSaved();
+  if (view === "mi-negocio") ownerPortal?.load();
 }
 window.addEventListener("hashchange", () => {
-  if (location.hash === "#paso-negocio") return;
   showView();
-  window.scrollTo({ top: 0 });
+  if (location.hash !== "#paso-negocio") window.scrollTo({ top: 0 });
 });
 
 /* ---------------- Pasos ---------------- */
@@ -95,6 +134,7 @@ function goStep(step, { scroll = true } = {}) {
     li.classList.toggle("is-done", n < cur);
   });
   if (scroll) $("#paso-negocio").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (step === 4) mountTurnstile("booking-captcha", "#book-form");
 }
 
 function renderSummary(code) {
@@ -284,6 +324,7 @@ async function submitBooking(ev) {
       loadSlots();
     } else $("#form-error").textContent = e.message;
   } finally {
+    resetTurnstile("booking-captcha", "#book-form");
     btn.disabled = false;
     btn.textContent = "Confirmar reserva";
   }
@@ -522,6 +563,13 @@ $("#lookup-form").addEventListener("submit", (ev) => {
 
 /* ---------------- Inicio ---------------- */
 async function init() {
+  try {
+    const config = await api("/api/config");
+    state.turnstileSiteKey = config.turnstileSiteKey || "";
+  } catch {
+    state.turnstileSiteKey = "";
+  }
+  ownerPortal = createOwnerPortal({ api, mountTurnstile, resetTurnstile });
   showView();
   renderSectorFilter();
   goStep(1, { scroll: false });

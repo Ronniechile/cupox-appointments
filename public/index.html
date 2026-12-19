@@ -3,13 +3,18 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Cupox · Reserva tu cupo en minutos</title>
-  <meta name="description" content="Cupox: reserva citas en centros de belleza, automotoras y centros médicos sin llamar ni esperar." />
+  <title>Cupox · Reserva y administra tu agenda</title>
+  <meta name="description" content="Reserva citas en negocios de belleza, automotrices y salud. Si tienes un negocio, crea tu cuenta y publica servicios con Cupox." />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/17B7Tw0etctpqOLj2jpsRBJaw/script.js"></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   <script type="module" src="/app.js"></script>
 </head>
 <body>
@@ -22,6 +27,7 @@
     <nav class="nav" aria-label="Principal">
       <a href="#reservar" data-nav="reservar" class="nav-link">Reservar</a>
       <a href="#mi-reserva" data-nav="mi-reserva" class="nav-link">Mi reserva</a>
+      <a href="#mi-negocio" data-nav="mi-negocio" class="nav-link">Para negocios</a>
     </nav>
   </header>
 
@@ -32,7 +38,10 @@
         <p class="eyebrow">Belleza · Automotriz · Salud</p>
         <h1>Tu cupo,<br /><em>sin llamar</em> a nadie.</h1>
         <p class="lede">Elige el lugar, el servicio y la hora que te acomoda. Recibes un código de reserva al instante y puedes cancelarla tú mismo cuando quieras.</p>
-        <a href="#paso-negocio" class="btn btn-ink">Empezar mi reserva <span aria-hidden="true">→</span></a>
+        <div class="hero-actions">
+          <a href="#paso-negocio" class="btn btn-ink">Empezar mi reserva <span aria-hidden="true">→</span></a>
+          <a href="#mi-negocio" class="btn btn-ghost">Crear para mi negocio</a>
+        </div>
       </div>
       <div class="hero-art" aria-hidden="true">
         <div class="stub stub-a"><span>CPX</span><b>10:15</b><i>Corte y brushing</i></div>
@@ -111,6 +120,12 @@
               <textarea name="notes" rows="3" maxlength="500" placeholder="Ej.: patente del auto, alergias, preferencias…"></textarea>
               <small class="field-error" data-error="notes"></small>
             </label>
+            <div class="field field-wide captcha-field">
+              <span>Verificación de seguridad</span>
+              <div id="booking-captcha"></div>
+            </div>
+            <input type="hidden" name="turnstileToken" />
+            <label class="honeypot" aria-hidden="true">Deja este campo vacío<input name="website" tabindex="-1" autocomplete="off" /></label>
             <p class="form-error" id="form-error" role="alert"></p>
             <button class="btn btn-accent field-wide" type="submit" id="book-submit">Confirmar reserva</button>
             <p class="fine field-wide">Usamos tu correo solo para identificar tu reserva. Guarda el código que te entregaremos.</p>
@@ -179,6 +194,169 @@
           <div class="empty-stub" aria-hidden="true"></div>
           <p>Aquí aparecerá tu boleto.</p>
         </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ PARA NEGOCIOS ============ -->
+  <main id="view-mi-negocio" class="view" hidden>
+    <section class="owner-shell">
+      <div class="owner-intro">
+        <p class="eyebrow">Para negocios · Plan gratis</p>
+        <h1>Tu agenda,<br /><em>en orden</em>.</h1>
+        <p class="lede">Registra tu local y publica los servicios para que tus clientes reserven directamente, sin llamadas.</p>
+        <ul class="owner-benefits">
+          <li>Agenda de lunes a sábado, 08:00–19:00</li>
+          <li>Horarios disponibles cada 30 minutos</li>
+          <li>Confirmación inmediata con código de reserva</li>
+        </ul>
+      </div>
+
+      <div class="owner-workspace">
+        <section id="owner-auth-panel" class="owner-card" aria-labelledby="owner-auth-title">
+          <div class="owner-card-head">
+            <div>
+              <p class="eyebrow">Acceso seguro</p>
+              <h2 id="owner-auth-title">Administra tu negocio</h2>
+            </div>
+          </div>
+          <div class="owner-mode" role="group" aria-label="Acceso a la cuenta">
+            <button type="button" data-owner-mode="signin" aria-pressed="true">Iniciar sesión</button>
+            <button type="button" data-owner-mode="signup" aria-pressed="false">Crear cuenta</button>
+          </div>
+          <form id="owner-auth-form" class="form form-tight owner-form" novalidate>
+            <label class="field field-wide" id="owner-name-field" hidden>
+              <span>Tu nombre</span>
+              <input name="name" autocomplete="name" maxlength="80" />
+            </label>
+            <label class="field field-wide">
+              <span>Correo electrónico</span>
+              <input name="email" type="email" autocomplete="email" required maxlength="120" />
+            </label>
+            <label class="field field-wide">
+              <span>Contraseña</span>
+              <input name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128" />
+            </label>
+            <div class="field field-wide captcha-field" id="owner-auth-captcha-wrap" hidden>
+              <span>Verificación de seguridad</span>
+              <div id="owner-auth-captcha"></div>
+            </div>
+            <input type="hidden" name="turnstileToken" />
+            <label class="honeypot" aria-hidden="true">Deja este campo vacío<input name="website" tabindex="-1" autocomplete="off" /></label>
+            <p class="form-error" id="owner-auth-error" role="alert"></p>
+            <button class="btn btn-ink field-wide" type="submit" id="owner-auth-submit">Iniciar sesión</button>
+            <p class="fine field-wide">Tu cuenta protege el acceso al perfil y a los servicios de tu negocio.</p>
+          </form>
+        </section>
+
+        <section id="owner-dashboard" class="owner-card" aria-labelledby="owner-dashboard-title" hidden>
+          <div class="owner-card-head owner-dashboard-head">
+            <div>
+              <p class="eyebrow">Panel de negocio</p>
+              <h2 id="owner-dashboard-title">Mi negocio</h2>
+            </div>
+            <button type="button" class="btn btn-ghost btn-small" data-owner-signout>Cerrar sesión</button>
+          </div>
+
+          <div id="owner-onboarding" hidden>
+            <p class="owner-copy">Completa los datos para publicar tu agenda. El plan gratis aplica el mismo horario a todos los negocios.</p>
+            <form id="owner-business-form" class="form owner-form" novalidate>
+              <label class="field">
+                <span>Nombre del negocio</span>
+                <input name="name" required maxlength="80" autocomplete="organization" />
+              </label>
+              <label class="field">
+                <span>Rubro</span>
+                <select name="sector" required>
+                  <option value="">Elige un rubro</option>
+                  <option value="belleza">Belleza</option>
+                  <option value="automotriz">Automotriz</option>
+                  <option value="salud">Salud</option>
+                </select>
+              </label>
+              <label class="field field-wide">
+                <span>Descripción breve</span>
+                <input name="tagline" maxlength="120" placeholder="Qué servicios ofrece tu negocio" />
+              </label>
+              <label class="field field-wide">
+                <span>Dirección</span>
+                <input name="address" maxlength="180" autocomplete="street-address" />
+              </label>
+              <div class="field field-wide captcha-field">
+                <span>Verificación de seguridad</span>
+                <div id="business-captcha"></div>
+              </div>
+              <input type="hidden" name="turnstileToken" />
+              <label class="honeypot" aria-hidden="true">Deja este campo vacío<input name="website" tabindex="-1" autocomplete="off" /></label>
+              <p class="form-error field-wide" id="owner-business-error" role="alert"></p>
+              <button class="btn btn-accent field-wide" type="submit" id="owner-business-submit">Registrar negocio</button>
+            </form>
+          </div>
+
+          <div id="owner-management" hidden>
+            <div class="plan-notice">
+              <span class="plan-label">Plan activo</span>
+              <strong>Gratis</strong>
+              <span>Lunes–sábado · 08:00–19:00 · inicios cada 30 min</span>
+            </div>
+            <form id="owner-profile-form" class="form owner-form" novalidate>
+              <label class="field">
+                <span>Nombre del negocio</span>
+                <input name="name" required maxlength="80" autocomplete="organization" />
+              </label>
+              <label class="field">
+                <span>Rubro</span>
+                <select name="sector" required>
+                  <option value="belleza">Belleza</option>
+                  <option value="automotriz">Automotriz</option>
+                  <option value="salud">Salud</option>
+                </select>
+              </label>
+              <label class="field field-wide">
+                <span>Descripción breve</span>
+                <input name="tagline" maxlength="120" />
+              </label>
+              <label class="field field-wide">
+                <span>Dirección</span>
+                <input name="address" maxlength="180" autocomplete="street-address" />
+              </label>
+              <p class="form-error field-wide" id="owner-profile-error" role="alert"></p>
+              <button class="btn btn-ink field-wide" type="submit">Guardar perfil</button>
+            </form>
+
+            <section class="owner-services" aria-labelledby="owner-services-title">
+              <div class="owner-section-head">
+                <div>
+                  <p class="eyebrow">Catálogo público</p>
+                  <h3 id="owner-services-title">Servicios</h3>
+                </div>
+              </div>
+              <div id="owner-service-list" class="owner-service-list"></div>
+              <form id="owner-service-create" class="form owner-form owner-create-form" novalidate>
+                <h4 class="field-wide">Agregar servicio</h4>
+                <label class="field">
+                  <span>Nombre</span>
+                  <input name="name" required maxlength="80" />
+                </label>
+                <label class="field">
+                  <span>Duración (minutos)</span>
+                  <input name="durationMinutes" type="number" required min="5" max="480" step="5" value="30" />
+                </label>
+                <label class="field field-wide">
+                  <span>Descripción</span>
+                  <textarea name="description" rows="2" maxlength="500"></textarea>
+                </label>
+                <label class="field">
+                  <span>Precio en CLP</span>
+                  <input name="priceCLP" type="number" required min="0" max="100000000" step="1" value="0" />
+                </label>
+                <p class="form-error" id="owner-service-error" role="alert"></p>
+                <button class="btn btn-accent field-wide" type="submit">Agregar servicio</button>
+              </form>
+            </section>
+          </div>
+        </section>
+        <p id="owner-status" class="owner-status" role="status" aria-live="polite"></p>
       </div>
     </section>
   </main>
