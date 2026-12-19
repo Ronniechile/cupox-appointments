@@ -196,9 +196,6 @@ async function ownerApi(request: Request, path: string) {
     if (limited) return limited;
     const body = await readBody(request);
     if (!body || hasHoneypot(body)) return error(400, "Solicitud inválida.");
-    if (!(await verifyTurnstile(text(body.turnstileToken), "business_create"))) {
-      return error(422, "No pudimos verificar el formulario. Completa la comprobación e inténtalo otra vez.");
-    }
     const fields = validBusinessFields(body);
     if (!fields) return Response.json({ error: "Revisa los datos del negocio." }, { status: 422 });
     if (fields.errors.name || fields.errors.sector || fields.errors.tagline || fields.errors.address) {

@@ -77,8 +77,6 @@ export function createOwnerPortal({ api, mountTurnstile, resetTurnstile }) {
       if (business) {
         setBusinessForm($("#owner-profile-form"), business);
         renderServices(business.services);
-      } else {
-        mountTurnstile("business-captcha", "#owner-business-form", "business_create");
       }
       return true;
     } catch (error) {
@@ -155,10 +153,6 @@ export function createOwnerPortal({ api, mountTurnstile, resetTurnstile }) {
     const values = Object.fromEntries(new FormData(form));
     const error = $("#owner-business-error");
     error.textContent = "";
-    if (!String(values.turnstileToken ?? "")) {
-      error.textContent = "Completa la verificación de seguridad.";
-      return;
-    }
     const submit = $("#owner-business-submit");
     submit.disabled = true;
     submit.textContent = "Registrando…";
@@ -170,17 +164,14 @@ export function createOwnerPortal({ api, mountTurnstile, resetTurnstile }) {
           sector: values.sector,
           tagline: values.tagline,
           address: values.address,
-          turnstileToken: values.turnstileToken,
           website: values.website,
         }),
       });
       form.reset();
-      resetTurnstile("business-captcha", "#owner-business-form");
       await load();
       status("Negocio registrado. Ya puedes agregar tus servicios.");
     } catch (requestError) {
       error.textContent = requestError.message || "No pudimos registrar el negocio.";
-      resetTurnstile("business-captcha", "#owner-business-form");
     } finally {
       submit.disabled = false;
       submit.textContent = "Registrar negocio";
