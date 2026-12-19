@@ -577,6 +577,17 @@ async function init() {
   try {
     state.catalog = await api("/api/catalog");
     renderBusinesses();
+    const linkedBusinessId = new URLSearchParams(window.location.search).get("negocio");
+    const linkedBusiness = state.catalog.businesses.find((business) => business.id === linkedBusinessId);
+    if (linkedBusiness) {
+      state.business = linkedBusiness;
+      state.service = null;
+      state.date = null;
+      state.time = null;
+      renderSummary();
+      renderServices();
+      goStep(2, { scroll: false });
+    }
   } catch (e) {
     $("#business-list").innerHTML = `<div class="empty"><p>No pudimos cargar los lugares. ${esc(e.message)}</p><button type="button" class="btn btn-ghost" onclick="location.reload()">Reintentar</button></div>`;
   }
