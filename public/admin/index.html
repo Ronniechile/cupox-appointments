@@ -18,7 +18,10 @@
     <a class="brand" href="/" aria-label="Cupox, volver al sitio">
       <span class="brand-mark" aria-hidden="true">c</span><span>cupox</span><span class="brand-divider">/</span><span class="brand-section">Administración</span>
     </a>
-    <a class="site-link" href="/">Volver al sitio <span aria-hidden="true">↗</span></a>
+    <div class="topbar-actions">
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Cambiar a modo oscuro" aria-pressed="false">Modo oscuro</button>
+      <a class="site-link" href="/">Volver al sitio <span aria-hidden="true">↗</span></a>
+    </div>
   </header>
 
   <main class="main-shell">
@@ -56,34 +59,14 @@
 
       <p id="global-feedback" class="feedback" role="status" aria-live="polite"></p>
 
-      <div class="metrics" aria-label="Resumen">
-        <article class="metric"><span>Negocios</span><strong id="count-businesses">—</strong></article>
-        <article class="metric"><span>Planes Premium</span><strong id="count-premium">—</strong></article>
-        <article class="metric"><span>Reservas</span><strong id="count-appointments">—</strong></article>
-      </div>
-
-      <div class="workspace">
-        <div class="tab-row" role="tablist" aria-label="Secciones de administración">
-          <button class="tab is-active" id="tab-businesses" type="button" role="tab" aria-selected="true" aria-controls="businesses-panel" data-tab="businesses">Negocios <span id="business-tab-count">0</span></button>
-          <button class="tab" id="tab-appointments" type="button" role="tab" aria-selected="false" aria-controls="appointments-panel" data-tab="appointments">Reservas <span id="appointment-tab-count">0</span></button>
-          <button class="button button-accent tab-action" type="button" id="add-business-button">Agregar negocio <span aria-hidden="true">+</span></button>
+      <section id="businesses-panel" class="workspace businesses-panel" aria-labelledby="businesses-title">
+        <div class="section-heading">
+          <div><h2 id="businesses-title">Negocios</h2><p>Abre un negocio para ver sus servicios y cada servicio para consultar sus reservas.</p></div>
+          <label class="search-field"><span class="sr-only">Buscar negocios</span><input id="business-search" type="search" placeholder="Buscar por negocio, correo o dirección" autocomplete="off" /></label>
         </div>
-
-        <section id="businesses-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-businesses">
-          <div class="section-heading"><div><h2>Negocios</h2><p>Perfil, plan, acceso y servicios.</p></div></div>
-          <div id="business-list" class="business-list" aria-live="polite" aria-busy="true"></div>
-        </section>
-
-        <section id="appointments-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-appointments" hidden>
-          <div class="section-heading"><div><h2>Reservas</h2><p>Historial reciente y estado de cada cita.</p></div></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Fecha y hora</th><th>Negocio</th><th>Servicio</th><th>Cliente</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead>
-              <tbody id="appointment-list"></tbody>
-            </table>
-          </div>
-        </section>
-      </div>
+        <div class="business-list-heading"><span id="business-result-count" role="status" aria-live="polite"></span><button class="button button-accent" type="button" id="add-business-button">Agregar negocio <span aria-hidden="true">+</span></button></div>
+        <div id="business-list" class="business-list" aria-live="polite" aria-busy="true"></div>
+      </section>
     </section>
   </main>
 
