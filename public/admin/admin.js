@@ -360,8 +360,11 @@ $("#business-form").addEventListener("submit", async (event) => {
   }
 });
 
-$("#business-list").addEventListener("click", async (event) => {
-  const businessDisclosure = event.target.closest("[data-toggle-business-details]");
+document.addEventListener("click", async (event) => {
+  const target = event.target instanceof Element ? event.target : null;
+  if (!target?.closest("#business-list")) return;
+
+  const businessDisclosure = target.closest("[data-toggle-business-details]");
   if (businessDisclosure) {
     const businessId = businessDisclosure.dataset.toggleBusinessDetails;
     if (state.expandedBusinesses.has(businessId)) state.expandedBusinesses.delete(businessId);
@@ -369,7 +372,7 @@ $("#business-list").addEventListener("click", async (event) => {
     renderBusinesses();
     return;
   }
-  const serviceDisclosure = event.target.closest("[data-toggle-service-reservations]");
+  const serviceDisclosure = target.closest("[data-toggle-service-reservations]");
   if (serviceDisclosure) {
     const serviceKey = `${serviceDisclosure.dataset.businessId}:${serviceDisclosure.dataset.toggleServiceReservations}`;
     if (state.expandedServices.has(serviceKey)) state.expandedServices.delete(serviceKey);
@@ -377,29 +380,32 @@ $("#business-list").addEventListener("click", async (event) => {
     renderBusinesses();
     return;
   }
-  const edit = event.target.closest("[data-edit-business]");
+  const edit = target.closest("[data-edit-business]");
   if (edit) {
     const business = state.snapshot?.businesses.find((item) => item.id === edit.dataset.editBusiness);
     if (business) openBusinessDialog(business);
     return;
   }
-  const addService = event.target.closest("[data-add-service]");
+  const addService = target.closest("[data-add-service]");
   if (addService) {
     const business = state.snapshot?.businesses.find((item) => item.id === addService.dataset.addService);
     if (business) openServiceDialog(business);
     return;
   }
-  const editService = event.target.closest("[data-edit-service]");
+  const editService = target.closest("[data-edit-service]");
   if (editService) {
     const business = state.snapshot?.businesses.find((item) => item.services.some((service) => service.id === editService.dataset.editService));
     const service = business?.services.find((item) => item.id === editService.dataset.editService);
     if (business && service) openServiceDialog(business, service);
     return;
   }
-  const toggleBusiness = event.target.closest("[data-toggle-business]");
+  const toggleBusiness = target.closest("[data-toggle-business]");
   if (toggleBusiness) {
-    const business = state.snapshot?.businesses.find((item) => item.id === toggleBusiness.dataset.toggleBusiness);
-    if (!business) return;
+    const business = state.snapshot?.businesses.find((item) => String(item.id) === toggleBusiness.dataset.toggleBusiness);
+    if (!business) {
+      setFeedback($("#global-feedback"), "No encontramos este negocio. Actualiza el panel e inténtalo de nuevo.", true);
+      return;
+    }
     const nextStatus = toggleBusiness.dataset.nextStatus;
     const saveStatus = async () => {
       toggleBusiness.disabled = true;
@@ -424,7 +430,7 @@ $("#business-list").addEventListener("click", async (event) => {
     }
     return;
   }
-  const toggleService = event.target.closest("[data-toggle-service]");
+  const toggleService = target.closest("[data-toggle-service]");
   if (toggleService) {
     const nextActive = toggleService.dataset.nextActive === "true";
     const serviceId = toggleService.dataset.toggleService;
