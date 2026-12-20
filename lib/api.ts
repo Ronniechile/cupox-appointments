@@ -105,7 +105,7 @@ function ownerBusinessResponse(row: BusinessRow, serviceRows: ServiceRow[]) {
       id: service.id,
       name: service.name,
       description: service.description,
-      durationMinutes: service.durationMinutes,
+      durationMinutes: row.plan === "free" ? 30 : service.durationMinutes,
       priceCLP: service.priceCLP,
       active: service.active,
     })),
@@ -293,6 +293,9 @@ async function ownerApi(request: Request, path: string) {
         .where(and(eq(businesses.id, result.row.id), eq(businesses.ownerUserId, userId)))
         .for("update");
       if (!lockedBusiness) return { missingBusiness: true as const };
+      if (lockedBusiness.plan === "free" && Number(parsed.values.durationMinutes) !== 30) {
+        return { premiumDuration: true as const };
+      }
 
       const [serviceCountRow] = await tx
         .select({ count: sql<number>`count(*)::int` })
@@ -316,6 +319,7 @@ async function ownerApi(request: Request, path: string) {
       return { created };
     });
     if ("missingBusiness" in creation) return error(404, "Primero registra tu negocio.");
+    if ("premiumDuration" in creation) return error(403, "Personalizar la duración es exclusivo del plan Premium.");
     if ("limitReached" in creation) return error(409, "El plan gratis permite un solo servicio. Edita el que ya tienes.");
     if (!creation.created) return error(500, "No pudimos agregar el servicio.");
     return Response.json({ service: creation.created }, { status: 201, headers: NO_STORE });
@@ -353,7 +357,11 @@ async function ownerApi(request: Request, path: string) {
     if (Object.keys(parsed.errors).length) {
       return Response.json({ error: "Revisa los datos del servicio.", fieldErrors: parsed.errors }, { status: 422 });
     }
+    if (result.row.plan === "free" && Object.hasOwn(body, "durationMinutes") && Number(body.durationMinutes) !== 30) {
+      return error(403, "Personalizar la duración es exclusivo del plan Premium.");
+    }
     const values = { ...parsed.values, updatedAt: new Date() } as Partial<ServiceRow>;
+    if (result.row.plan === "free") values.durationMinutes = 30;
     const [updated] = await db
       .update(services)
       .set(values)

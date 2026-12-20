@@ -41,12 +41,12 @@ export type Business = {
   services: Service[];
 };
 
-function toService(row: ServiceRow): Service {
+function toService(row: ServiceRow, plan: string): Service {
   return {
     id: row.id,
     name: row.name,
     description: row.description,
-    durationMinutes: row.durationMinutes,
+    durationMinutes: plan === "free" ? 30 : row.durationMinutes,
     priceCLP: row.priceCLP,
   };
 }
@@ -62,7 +62,7 @@ function toBusiness(row: BusinessRow, serviceRows: ServiceRow[], includeInactive
     timezone: row.timezone,
     slotStepMinutes: FREE_SLOT_STEP_MINUTES,
     hours: FREE_HOURS,
-    services: serviceRows.filter((service) => includeInactive || service.active).map(toService),
+    services: serviceRows.filter((service) => includeInactive || service.active).map((service) => toService(service, row.plan)),
   };
 }
 

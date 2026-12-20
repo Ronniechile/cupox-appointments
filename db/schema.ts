@@ -134,7 +134,7 @@ export type Appointment = typeof appointments.$inferSelect;
 export type BusinessRow = typeof businesses.$inferSelect;
 export type ServiceRow = typeof services.$inferSelect;
 
-export const SLOT_GRANULE_MINUTES = 5;
+export const SLOT_GRANULE_MINUTES = 30;
 
 export const appointmentSlots = pgTable(
   "appointment_slots",

@@ -2,6 +2,16 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 
+let premiumDurationToastTimeout;
+
+function showPremiumDurationToast() {
+  const toast = $("#toast");
+  toast.textContent = "Cambiar la duración de las reservas es exclusivo del plan Premium.";
+  toast.classList.add("show");
+  clearTimeout(premiumDurationToastTimeout);
+  premiumDurationToastTimeout = setTimeout(() => toast.classList.remove("show"), 3000);
+}
+
 export function createOwnerPortal({ api }) {
   let authMode = "signin";
   let ownerBusiness = null;
@@ -27,7 +37,8 @@ export function createOwnerPortal({ api }) {
     });
   };
 
-  const renderServices = (services = []) => {
+  const renderServices = (services = [], plan = "free") => {
+    const isFree = plan === "free";
     const container = $("#owner-service-list");
     if (!services.length) {
       container.innerHTML = '<div class="owner-empty">Todavía no hay servicios. Agrega el primero para aparecer en el catálogo.</div>';
@@ -40,7 +51,13 @@ export function createOwnerPortal({ api }) {
         <form class="owner-service-form ${service.active ? "" : "is-inactive"}" data-service-id="${esc(service.id)}">
           <div class="owner-service-fields">
             <label class="field"><span>Nombre del servicio</span><input name="name" value="${esc(service.name)}" maxlength="80" required /></label>
-            <label class="field"><span>Duración (minutos)</span><input name="durationMinutes" type="number" value="${Number(service.durationMinutes)}" min="5" max="480" step="5" required /></label>
+            <div class="field">
+              <label for="owner-service-duration-${esc(service.id)}">Duración (minutos)</label>
+              <div class="duration-control">
+                <input id="owner-service-duration-${esc(service.id)}" name="durationMinutes" type="number" value="${isFree ? 30 : Number(service.durationMinutes)}" min="5" max="480" step="5" required ${isFree ? 'readonly data-premium-duration="true"' : ""} />
+                ${isFree ? '<button type="button" class="btn btn-ghost btn-small" data-premium-duration="true">Solo Premium</button>' : ""}
+              </div>
+            </div>
             <label class="field field-wide"><span>Descripción</span><textarea name="description" rows="2" maxlength="500">${esc(service.description)}</textarea></label>
             <label class="field"><span>Precio en CLP</span><input name="priceCLP" type="number" value="${Number(service.priceCLP)}" min="0" max="100000000" step="1" required /></label>
             <p class="owner-service-state">${service.active ? "Visible en el catálogo" : "Pausado"} · ${Number(service.priceCLP) === 0 ? "Sin costo" : clp.format(Number(service.priceCLP))}</p>
@@ -102,12 +119,17 @@ export function createOwnerPortal({ api }) {
     try {
       const { business } = await api("/api/businesses/me");
       ownerBusiness = business;
+      const isFreePlan = business?.plan === "free";
+      const createDuration = $("#owner-service-create [name=durationMinutes]");
+      createDuration.readOnly = isFreePlan;
+      createDuration.value = "30";
+      $("#owner-service-create [data-premium-duration]").hidden = !isFreePlan;
       $("#owner-auth-panel").hidden = true;
       $("#owner-dashboard").hidden = false;
       $("#owner-onboarding").hidden = Boolean(business);
       $("#owner-management").hidden = !business;
       if (business) {
-        renderServices(business.services);
+        renderServices(business.services, business.plan);
         const hasReachedFreeServiceLimit = business.plan === "free" && business.services.length >= 1;
         $("#owner-service-create").hidden = hasReachedFreeServiceLimit;
         $("#owner-service-limit").hidden = !hasReachedFreeServiceLimit;
@@ -282,6 +304,13 @@ export function createOwnerPortal({ api }) {
     } catch (requestError) {
       status(requestError.message || "No pudimos actualizar el servicio.", true);
     }
+  });
+
+  document.addEventListener("click", (event) => {
+    if (event.target.closest?.("[data-premium-duration]")) showPremiumDurationToast();
+  });
+  document.addEventListener("focusin", (event) => {
+    if (event.target.matches?.("[data-premium-duration]")) showPremiumDurationToast();
   });
 
   $("#owner-service-list").addEventListener("click", async (event) => {
