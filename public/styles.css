@@ -370,7 +370,7 @@ em { font-style: normal; }
 .lookup-copy > * { animation: rise .6s ease both; }
 .lookup .lede { margin-bottom: 28px; }
 .lookup-side { display: grid; gap: 22px; }
-.lookup-result { position: sticky; top: 110px; }
+.lookup-result { min-width: 0; }
 .lookup-result .empty { border: 2px dashed var(--line); border-radius: 18px; padding: 56px 24px; }
 .result-card { display: grid; gap: 16px; animation: rise .45s ease both; }
 .status-pill {
