@@ -61,7 +61,7 @@ function setTheme(theme, persist = true) {
   button.textContent = isDark ? "Modo claro" : "Modo oscuro";
   button.setAttribute("aria-label", isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro");
   button.setAttribute("aria-pressed", String(isDark));
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isDark ? "#121b27" : "#edf2f7");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isDark ? "#151f2b" : "#e9eff5");
   if (persist) {
     try {
       window.localStorage.setItem(ADMIN_THEME_STORAGE_KEY, isDark ? "dark" : "light");

@@ -1,11 +1,11 @@
 :root {
   color-scheme: light;
-  --paper: #edf2f7;
-  --card: #ffffff;
-  --ink: #182536;
+  --paper: #e9eff5;
+  --card: #fdfefe;
+  --ink: #1a2a3d;
   --muted: color-mix(in srgb, var(--ink) 76%, var(--paper));
-  --accent: #c23b4a;
-  --success: #237a56;
+  --accent: #b83243;
+  --success: #21684c;
   --line: color-mix(in srgb, var(--ink) 16%, transparent);
   --radius: 12px;
   --display: "IBM Plex Sans", "Segoe UI", sans-serif;
@@ -14,11 +14,11 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #121b27;
-  --card: #1c2938;
-  --ink: #eef3f8;
-  --accent: #ff8992;
-  --success: #7ad6a6;
+  --paper: #151f2b;
+  --card: #202d3c;
+  --ink: #e6edf4;
+  --accent: #e87682;
+  --success: #70c999;
   --line: color-mix(in srgb, var(--ink) 18%, transparent);
 }
 
