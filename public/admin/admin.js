@@ -2,7 +2,7 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 const currency = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
 const sectorNames = { belleza: "Belleza", automotriz: "Automotriz", salud: "Salud" };
-const state = { snapshot: null, email: "", editingBusinessId: null, serviceBusinessId: null, editingServiceId: null, pendingConfirm: null };
+const state = { snapshot: null, email: "", editingBusinessId: null, serviceBusinessId: null, editingServiceId: null, pendingConfirm: null, businessSearch: "", expandedBusinesses: new Set(), expandedServices: new Set() };
 
 async function api(path, options = {}) {
   const headers = new Headers(options.headers || {});
@@ -41,52 +41,22 @@ function showLogin(message = "") {
   $("#login-form [name=password]").value = "";
 }
 
-function renderMetrics(snapshot) {
-  $("#count-businesses").textContent = String(snapshot.counts?.businesses ?? snapshot.businesses.length);
-  $("#count-premium").textContent = String(snapshot.counts?.premium ?? snapshot.businesses.filter((business) => business.plan === "premium").length);
-  $("#count-appointments").textContent = String(snapshot.counts?.appointments ?? snapshot.appointments.length);
-  $("#business-tab-count").textContent = String(snapshot.businesses.length);
-  $("#appointment-tab-count").textContent = String(snapshot.appointments.length);
+function setTheme(theme) {
+  const isDark = theme === "dark";
+  document.documentElement.dataset.theme = isDark ? "dark" : "light";
+  const button = $("#theme-toggle");
+  button.textContent = isDark ? "Modo normal" : "Modo oscuro";
+  button.setAttribute("aria-label", isDark ? "Cambiar a modo normal" : "Cambiar a modo oscuro");
+  button.setAttribute("aria-pressed", String(isDark));
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isDark ? "#211f1b" : "#f3eee5");
 }
 
-function renderBusinesses(businesses) {
-  const list = $("#business-list");
-  list.setAttribute("aria-busy", "false");
-  if (!businesses.length) {
-    list.innerHTML = '<div class="empty-state">Aún no hay negocios registrados.</div>';
-    return;
-  }
-  list.innerHTML = businesses.map((business) => {
-    const services = business.services || [];
-    const activeServices = services.filter((service) => service.active);
-    const serviceLimitReached = business.plan === "free" && services.length >= 1;
-    return `<article class="business-card" data-business-card="${escapeHTML(business.id)}">
-      <div class="business-card-head">
-        <div>
-          <h3>${escapeHTML(business.name)}</h3>
-          <div class="business-meta">
-            <span>${escapeHTML(sectorNames[business.sector] || business.sectorLabel || business.sector)}</span>
-            <span>${escapeHTML(business.ownerEmail || "Sin cuenta propietaria vinculada")}</span>
-            <span>${escapeHTML(business.address || "Sin dirección")}</span>
-          </div>
-          <p class="business-meta">Plan ${escapeHTML(business.plan)} · Zona ${escapeHTML(business.timezone)}</p>
-        </div>
-        <div class="card-actions">
-          <span class="badge ${business.status === "inactive" ? "is-inactive" : ""}">${business.status === "active" ? "Activo" : "Inactivo"}</span>
-          <button class="button button-light button-small" type="button" data-edit-business="${escapeHTML(business.id)}">Editar</button>
-          <button class="button button-light button-small" type="button" data-toggle-business="${escapeHTML(business.id)}" data-next-status="${business.status === "active" ? "inactive" : "active"}">${business.status === "active" ? "Desactivar" : "Activar"}</button>
-        </div>
-      </div>
-      <div class="service-section">
-        <div class="service-section-head"><h4>Servicios <span class="business-meta">(${activeServices.length} activos)</span></h4><button class="button button-light button-small" type="button" data-add-service="${escapeHTML(business.id)}" ${business.status !== "active" || serviceLimitReached ? "disabled" : ""}>${serviceLimitReached ? "Límite Gratis alcanzado" : "Agregar servicio"}</button></div>
-        <div class="service-list">${services.length ? services.map((service) => `<div class="service-row" data-service-row="${escapeHTML(service.id)}">
-          <div><strong>${escapeHTML(service.name)}${service.active ? "" : " · Pausado"}</strong><p>${escapeHTML(service.description || "Sin descripción")}</p></div>
-          <span class="service-details">${Number(service.durationMinutes)} min · ${currency.format(Number(service.priceCLP))}</span>
-          <div class="card-actions"><button class="button button-light button-small" type="button" data-edit-service="${escapeHTML(service.id)}">Editar</button><button class="button button-light button-small" type="button" data-toggle-service="${escapeHTML(service.id)}" data-next-active="${String(!service.active)}">${service.active ? "Pausar" : "Reactivar"}</button></div>
-        </div>`).join("") : '<p class="empty-state">Sin servicios configurados.</p>'}</div>
-      </div>
-    </article>`;
-  }).join("");
+$("#theme-toggle").addEventListener("click", () => {
+  setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+});
+
+function normalizeSearch(value) {
+  return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 }
 
 function formatDate(date, time) {
@@ -95,20 +65,83 @@ function formatDate(date, time) {
   return `${displayDate} · ${time || "—"}`;
 }
 
-function renderAppointments(appointments) {
-  const body = $("#appointment-list");
-  if (!appointments.length) {
-    body.innerHTML = '<tr><td colspan="6"><div class="empty-state">No hay reservas para mostrar.</div></td></tr>';
+function renderBusinesses(businesses = state.snapshot?.businesses || []) {
+  const list = $("#business-list");
+  const resultCount = $("#business-result-count");
+  const query = normalizeSearch(state.businessSearch);
+  const filteredBusinesses = businesses.filter((business) => {
+    const haystack = normalizeSearch([
+      business.name,
+      business.ownerEmail,
+      business.address,
+      business.tagline,
+      business.sectorLabel,
+      sectorNames[business.sector],
+      business.plan,
+      business.status,
+    ].join(" "));
+    return haystack.includes(query);
+  });
+
+  list.setAttribute("aria-busy", "false");
+  resultCount.textContent = `${filteredBusinesses.length} de ${businesses.length} ${businesses.length === 1 ? "negocio" : "negocios"}`;
+  if (!filteredBusinesses.length) {
+    list.innerHTML = businesses.length
+      ? '<div class="empty-state">No encontramos negocios con esa búsqueda.</div>'
+      : '<div class="empty-state">Aún no hay negocios registrados.</div>';
     return;
   }
-  body.innerHTML = appointments.map((appointment) => `<tr>
-    <td><strong>${escapeHTML(formatDate(appointment.date, appointment.time))}</strong><small>Código ${escapeHTML(appointment.code)}</small></td>
-    <td>${escapeHTML(appointment.businessName || "Negocio eliminado")}</td>
-    <td>${escapeHTML(appointment.serviceName || "Servicio")}</td>
-    <td><strong>${escapeHTML(appointment.customerName)}</strong><small>${escapeHTML(appointment.customerEmail)}</small></td>
-    <td><span class="status-label ${appointment.status === "confirmed" ? "confirmed" : ""}">${appointment.status === "confirmed" ? "Confirmada" : "Cancelada"}</span></td>
-    <td>${appointment.status === "confirmed" ? `<button class="button button-light button-small" type="button" data-cancel-appointment="${Number(appointment.id)}">Cancelar</button>` : ""}</td>
-  </tr>`).join("");
+
+  const appointments = state.snapshot?.appointments || [];
+  list.innerHTML = filteredBusinesses.map((business, businessIndex) => {
+    const businessId = String(business.id);
+    const businessOpen = state.expandedBusinesses.has(businessId);
+    const services = business.services || [];
+    const activeServices = services.filter((service) => service.active);
+    const serviceLimitReached = business.plan === "free" && services.length >= 1;
+    return `<article class="business-card" data-business-card="${escapeHTML(businessId)}">
+      <div class="business-card-head">
+        <button class="business-toggle" type="button" data-toggle-business-details="${escapeHTML(businessId)}" aria-expanded="${businessOpen}" aria-controls="business-content-${businessIndex}">
+          <span class="disclosure-icon" aria-hidden="true">⌄</span>
+          <span class="business-toggle-copy"><strong class="business-name">${escapeHTML(business.name)}</strong><span class="business-subtitle">${escapeHTML(sectorNames[business.sector] || business.sectorLabel || business.sector)} · ${escapeHTML(business.address || "Sin dirección")}</span><span class="business-owner">${escapeHTML(business.ownerEmail || "Sin cuenta propietaria vinculada")}</span></span>
+        </button>
+        <div class="business-actions">
+          <span class="badge ${business.status === "inactive" ? "is-inactive" : ""}">${business.status === "active" ? "Activo" : "Inactivo"}</span>
+          <button class="button button-light button-small" type="button" data-edit-business="${escapeHTML(businessId)}">Editar</button>
+          <button class="button button-light button-small" type="button" data-toggle-business="${escapeHTML(businessId)}" data-next-status="${business.status === "active" ? "inactive" : "active"}">${business.status === "active" ? "Desactivar" : "Activar"}</button>
+        </div>
+      </div>
+      <div class="business-content" id="business-content-${businessIndex}" ${businessOpen ? "" : "hidden"}>
+        <div class="business-summary"><span>Plan ${escapeHTML(business.plan)}</span><span>Zona horaria ${escapeHTML(business.timezone)}</span></div>
+        <div class="service-section-head"><h4>Servicios <span>(${activeServices.length} activos · ${services.length} total)</span></h4><button class="button button-light button-small" type="button" data-add-service="${escapeHTML(businessId)}" ${business.status !== "active" || serviceLimitReached ? "disabled" : ""}>${serviceLimitReached ? "Límite Gratis alcanzado" : "Agregar servicio"}</button></div>
+        <div class="service-list">${services.length ? services.map((service, serviceIndex) => {
+          const serviceId = String(service.id);
+          const serviceKey = `${businessId}:${serviceId}`;
+          const serviceOpen = state.expandedServices.has(serviceKey);
+          const serviceAppointments = appointments.filter((appointment) => String(appointment.businessId) === businessId && String(appointment.serviceId) === serviceId);
+          const reservationsId = `service-reservations-${businessIndex}-${serviceIndex}`;
+          return `<article class="service-card" data-service-row="${escapeHTML(serviceId)}">
+            <div class="service-row-head">
+              <button class="service-toggle" type="button" data-toggle-service-reservations="${escapeHTML(serviceId)}" data-business-id="${escapeHTML(businessId)}" aria-expanded="${serviceOpen}" aria-controls="${reservationsId}">
+                <span class="disclosure-icon" aria-hidden="true">⌄</span>
+                <span class="service-toggle-copy"><strong>${escapeHTML(service.name)}${service.active ? "" : " · Pausado"}</strong><span class="service-details">${Number(service.durationMinutes)} min · ${currency.format(Number(service.priceCLP))} · ${serviceAppointments.length} ${serviceAppointments.length === 1 ? "reserva" : "reservas"}</span></span>
+              </button>
+              <div class="card-actions"><button class="button button-light button-small" type="button" data-edit-service="${escapeHTML(serviceId)}">Editar</button><button class="button button-light button-small" type="button" data-toggle-service="${escapeHTML(serviceId)}" data-next-active="${String(!service.active)}">${service.active ? "Pausar" : "Reactivar"}</button></div>
+            </div>
+            <div class="reservations-panel" id="${reservationsId}" ${serviceOpen ? "" : "hidden"}>
+              <div class="reservations-heading"><strong>Reservas</strong><span>${serviceAppointments.length}</span></div>
+              ${serviceAppointments.length ? serviceAppointments.map((appointment) => `<article class="reservation-row">
+                <div class="reservation-date"><strong>${escapeHTML(formatDate(appointment.date, appointment.time))}</strong><span class="status-label ${appointment.status === "confirmed" ? "confirmed" : ""}">${appointment.status === "confirmed" ? "Confirmada" : "Cancelada"}</span></div>
+                <div class="reservation-customer"><strong>${escapeHTML(appointment.customerName)}</strong><span>${escapeHTML(appointment.customerEmail)}</span></div>
+                <div class="reservation-code">Código ${escapeHTML(appointment.code)}${appointment.customerPhone ? ` · ${escapeHTML(appointment.customerPhone)}` : ""}</div>
+                ${appointment.status === "confirmed" ? `<button class="button button-light button-small" type="button" data-cancel-appointment="${Number(appointment.id)}">Cancelar reserva</button>` : ""}
+              </article>`).join("") : '<p class="empty-state reservation-empty">No hay reservas para este servicio.</p>'}
+            </div>
+          </article>`;
+        }).join("") : '<p class="empty-state">Sin servicios configurados.</p>'}</div>
+      </div>
+    </article>`;
+  }).join("");
 }
 
 async function loadDashboard() {
@@ -121,9 +154,7 @@ async function loadDashboard() {
     $("#login-view").hidden = true;
     $("#dashboard-view").hidden = false;
     $("#admin-email").textContent = state.email;
-    renderMetrics(snapshot);
     renderBusinesses(snapshot.businesses || []);
-    renderAppointments(snapshot.appointments || []);
     setFeedback($("#global-feedback"), "Datos actualizados.");
     return true;
   } catch (error) {
@@ -235,17 +266,9 @@ $("#signout-button").addEventListener("click", async () => {
   }
 });
 
-$(".tab-row").addEventListener("click", (event) => {
-  const button = event.target.closest("[data-tab]");
-  if (!button) return;
-  const appointments = button.dataset.tab === "appointments";
-  $("#businesses-panel").hidden = appointments;
-  $("#appointments-panel").hidden = !appointments;
-  $("#tab-businesses").classList.toggle("is-active", !appointments);
-  $("#tab-appointments").classList.toggle("is-active", appointments);
-  $("#tab-businesses").setAttribute("aria-selected", String(!appointments));
-  $("#tab-appointments").setAttribute("aria-selected", String(appointments));
-  $("#add-business-button").hidden = appointments;
+$("#business-search").addEventListener("input", (event) => {
+  state.businessSearch = event.currentTarget.value;
+  renderBusinesses();
 });
 
 $("#add-business-button").addEventListener("click", () => openBusinessDialog());
@@ -272,6 +295,22 @@ $("#business-form").addEventListener("submit", async (event) => {
 });
 
 $("#business-list").addEventListener("click", async (event) => {
+  const businessDisclosure = event.target.closest("[data-toggle-business-details]");
+  if (businessDisclosure) {
+    const businessId = businessDisclosure.dataset.toggleBusinessDetails;
+    if (state.expandedBusinesses.has(businessId)) state.expandedBusinesses.delete(businessId);
+    else state.expandedBusinesses.add(businessId);
+    renderBusinesses();
+    return;
+  }
+  const serviceDisclosure = event.target.closest("[data-toggle-service-reservations]");
+  if (serviceDisclosure) {
+    const serviceKey = `${serviceDisclosure.dataset.businessId}:${serviceDisclosure.dataset.toggleServiceReservations}`;
+    if (state.expandedServices.has(serviceKey)) state.expandedServices.delete(serviceKey);
+    else state.expandedServices.add(serviceKey);
+    renderBusinesses();
+    return;
+  }
   const edit = event.target.closest("[data-edit-business]");
   if (edit) {
     const business = state.snapshot?.businesses.find((item) => item.id === edit.dataset.editBusiness);
@@ -348,7 +387,7 @@ $("#service-form").addEventListener("submit", async (event) => {
   }
 });
 
-$("#appointment-list").addEventListener("click", (event) => {
+$("#business-list").addEventListener("click", (event) => {
   const button = event.target.closest("[data-cancel-appointment]");
   if (!button) return;
   const appointment = state.snapshot?.appointments.find((item) => Number(item.id) === Number(button.dataset.cancelAppointment));
@@ -401,9 +440,7 @@ api("/api/admin").then((snapshot) => {
   state.email = "sesión activa";
   $("#login-view").hidden = true;
   $("#dashboard-view").hidden = false;
-  renderMetrics(snapshot);
   renderBusinesses(snapshot.businesses || []);
-  renderAppointments(snapshot.appointments || []);
 }).catch((error) => {
   if (error.status === 403) $("#login-error").textContent = error.message;
   else if (error.status !== 401) $("#login-error").textContent = "No pudimos conectar con el panel. Intenta nuevamente.";
