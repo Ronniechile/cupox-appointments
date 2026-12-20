@@ -1,7 +1,5 @@
-import { getContext } from "@netlify/functions";
 import { betterAuth } from "better-auth";
 import { pool } from "../db/index.js";
-import { sendResendVerificationEmail } from "./resend-email.js";
 
 function originFrom(value?: string) {
   if (!value) return null;
@@ -53,31 +51,12 @@ const developmentOrigins = isDevelopment
     ])
   : [];
 
-async function queueVerificationEmail(email: string, url: string) {
-  const delivery = sendResendVerificationEmail(email, url).catch((cause: unknown) => {
-    console.error("[auth] Resend verification email failed", cause instanceof Error ? cause.name : "unknown");
-  });
-
-  try {
-    getContext().waitUntil(delivery);
-  } catch {
-    return delivery;
-  }
-}
-
 export const auth = betterAuth({
   database: pool,
   baseURL,
   emailAndPassword: {
     enabled: true,
     autoSignIn: false,
-    requireEmailVerification: true,
-  },
-  emailVerification: {
-    sendVerificationEmail: ({ user, url }) => queueVerificationEmail(user.email, url),
-    sendOnSignUp: true,
-    sendOnSignIn: true,
-    autoSignInAfterVerification: true,
   },
   trustedOrigins: [...new Set([...(baseURL ? [baseURL] : []), ...deploymentOrigins, ...developmentOrigins, ...configuredOrigins])],
   session: {
