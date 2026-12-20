@@ -1,5 +1,11 @@
 {
   "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/api/admin/:adminPath*",
+      "destination": "/api/admin?__adminRoute=:adminPath*"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
