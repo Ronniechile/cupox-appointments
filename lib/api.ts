@@ -34,6 +34,7 @@ import {
 } from "./appointments.js";
 import { isSlotBookable, isValidDate, nowIn, slotsFor, toHHMM, toMinutes } from "./schedule.js";
 import { enforceRateLimit, verifyTurnstile } from "./security.js";
+import { adminApi } from "./admin.js";
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 const NO_STORE = { "cache-control": "no-store" };
@@ -529,6 +530,7 @@ async function dispatch(request: Request) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
 
+  if (path === "/api/admin" || path.startsWith("/api/admin/")) return adminApi(request, path);
   if (path === "/api/config" && request.method === "GET") {
     return Response.json({ turnstileSiteKey: process.env.TURNSTILE_SITE_KEY ?? "" }, { headers: NO_STORE });
   }
