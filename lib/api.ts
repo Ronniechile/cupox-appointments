@@ -60,6 +60,44 @@ async function getSession(request: Request) {
   return result?.user ? result : null;
 }
 
+function signedInEmailFromResponse(value: unknown): string | null {
+  if (!value || typeof value !== "object" || !("user" in value)) return null;
+  const user = value.user;
+  if (!user || typeof user !== "object" || !("email" in user) || typeof user.email !== "string") return null;
+  return normalizeEmail(user.email);
+}
+
+async function sendAdminLoginAlert(signedInEmail: string) {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.RESEND_FROM_EMAIL;
+  if (!apiKey || !from) {
+    console.error("Admin login email alert is not configured.");
+    return;
+  }
+
+  try {
+    const sentAt = new Date().toISOString();
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${apiKey}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: ["sasmay@outlook.com"],
+        subject: "Inicio de sesión en la administración de Cupox",
+        text: `Se inició sesión en la administración de Cupox con la cuenta ${signedInEmail}. Fecha y hora (UTC): ${sentAt}.`,
+      }),
+      signal: AbortSignal.timeout(5_000),
+    });
+
+    if (!response.ok) console.error("Admin login email alert failed with status", response.status);
+  } catch {
+    console.error("Admin login email alert could not be sent.");
+  }
+}
+
 async function authenticate(request: Request, path: string) {
   if (path === "/api/auth/sign-up/email") {
     const limited = await enforceRateLimit(request, "owner-signup", 5, "15 m");
@@ -88,6 +126,20 @@ async function authenticate(request: Request, path: string) {
   if (path === "/api/auth/sign-in/email") {
     const limited = await enforceRateLimit(request, "owner-signin", 10, "15 m");
     if (limited) return limited;
+
+    const response = await auth.handler(request);
+    if (response.ok) {
+      const result: unknown = await response.clone().json().catch(() => null);
+      const signedInEmail = signedInEmailFromResponse(result);
+      const adminEmails = new Set(
+        (process.env.CUPOX_ADMIN_EMAILS ?? "")
+          .split(",")
+          .map(normalizeEmail)
+          .filter(Boolean),
+      );
+      if (signedInEmail && adminEmails.has(signedInEmail)) await sendAdminLoginAlert(signedInEmail);
+    }
+    return response;
   }
 
   return auth.handler(request);
