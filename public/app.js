@@ -116,7 +116,7 @@ function showView() {
   $("#view-mi-reserva").hidden = view !== "mi-reserva";
   $("#view-mi-negocio").hidden = view !== "mi-negocio";
   $$(".nav-link").forEach((a) => (a.dataset.nav === view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
-  if (view === "mi-reserva") renderSaved();
+  renderSaved();
   if (view === "mi-negocio") ownerPortal?.load();
 }
 window.addEventListener("hashchange", () => {
@@ -401,11 +401,13 @@ function remember(code, email) {
 }
 function renderSaved() {
   const list = saved();
-  $("#saved").innerHTML = list.length
+  const markup = list.length
     ? `<h3>Reservas hechas en este dispositivo</h3><ul>${list
         .map((s) => `<li><button type="button" data-saved="${esc(s.code)}">${esc(s.code)}</button></li>`)
         .join("")}</ul>`
     : "";
+  $("#saved").innerHTML = markup;
+  $("#quick-saved").innerHTML = markup;
 }
 
 async function lookup(code, email) {
@@ -416,6 +418,7 @@ async function lookup(code, email) {
   try {
     const a = await api(`/api/appointments/${encodeURIComponent(code)}?email=${encodeURIComponent(email)}`);
     remember(a.code, a.customerEmail);
+    renderSaved();
     renderResult(a);
   } catch (e) {
     err.textContent = e.message;
@@ -531,7 +534,10 @@ document.addEventListener("click", (ev) => {
     if (s) setTimeout(() => fillAndLookup(s), 0);
   } else if (t.matches("[data-saved]")) {
     const s = saved().find((x) => x.code === t.dataset.saved);
-    if (s) fillAndLookup(s);
+    if (s) {
+      if (t.closest("#quick-saved")) location.hash = "#mi-reserva";
+      fillAndLookup(s);
+    }
   } else if (t.matches("[data-ask-cancel]")) {
     $("#result-actions").innerHTML = `<div class="confirm-box"><p>¿Seguro que quieres cancelar? El cupo quedará libre para otra persona.</p>
       <div class="result-actions"><button type="button" class="btn btn-danger" data-do-cancel>Sí, cancelar</button><button type="button" class="btn btn-ghost" data-keep>No, mantener</button></div></div>`;
@@ -559,6 +565,20 @@ $("#lookup-form").addEventListener("submit", (ev) => {
     $("#lookup-error").textContent = "Ingresa el código y el correo de tu reserva.";
     return;
   }
+  lookup(code, email);
+});
+
+$("#quick-lookup-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const f = ev.currentTarget;
+  const code = f.elements.code.value.trim().toUpperCase();
+  const email = f.elements.email.value.trim();
+  if (!code || !email) {
+    $("#quick-lookup-error").textContent = "Ingresa el código y el correo de tu reserva.";
+    return;
+  }
+  $("#quick-lookup-error").textContent = "";
+  location.hash = "#mi-reserva";
   lookup(code, email);
 });
 

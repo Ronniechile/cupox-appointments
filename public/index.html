@@ -155,6 +155,23 @@
             <span>Total</span><strong id="sum-price">—</strong>
           </div>
         </div>
+        <section class="quick-lookup" aria-labelledby="quick-lookup-title">
+          <h2 id="quick-lookup-title">¿Ya tienes una reserva?</h2>
+          <p>Ingresa tu código y correo para revisarla.</p>
+          <form id="quick-lookup-form" class="form form-tight" novalidate>
+            <label class="field">
+              <span>Código de reserva</span>
+              <input name="code" class="mono" required autocomplete="off" placeholder="CPX-XXXXXX" maxlength="12" />
+            </label>
+            <label class="field">
+              <span>Correo electrónico</span>
+              <input name="email" type="email" required autocomplete="email" placeholder="tu@correo.cl" />
+            </label>
+            <p class="form-error" id="quick-lookup-error" role="alert"></p>
+            <button class="btn btn-ink" type="submit">Buscar reserva</button>
+          </form>
+          <div id="quick-saved" class="saved"></div>
+        </section>
       </aside>
     </section>
 
