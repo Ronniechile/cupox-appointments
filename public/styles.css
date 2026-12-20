@@ -61,7 +61,7 @@ em { font-style: normal; }
 }
 .brand.small { font-size: 18px; }
 .brand-mark {
-  width: 36px; height: 36px; flex: 0 0 auto; overflow: hidden; border-radius: 8px; background: #fff;
+  width: 48px; height: 48px; flex: 0 0 auto; overflow: hidden; border-radius: 10px; background: #fff;
 }
 .brand-mark img {
   display: block; width: 200%; height: 200%; max-width: none; object-fit: cover;
@@ -486,6 +486,7 @@ em { font-style: normal; }
   .owner-intro { position: static; }
 }
 @media (max-width: 620px) {
+  .brand:not(.small) .brand-mark { width: 40px; height: 40px; border-radius: 9px; }
   .hero-art { display: none; }
   .service-list, .form { grid-template-columns: 1fr; }
   .biz { grid-template-columns: 48px 1fr; padding: 16px; gap: 14px; }
