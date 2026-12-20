@@ -1,7 +1,7 @@
-import type { Config } from "@netlify/functions";
+import type { Config, Context } from "@netlify/functions";
 import { handleApi } from "../../lib/api.js";
 
-export default handleApi;
+export default (request: Request, context: Context) => handleApi(request, context.ip);
 
 export const config: Config = {
   path: "/api/auth/*",

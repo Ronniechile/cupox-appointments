@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isIP } from "node:net";
 import { and, asc, eq, gte, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import {
@@ -67,7 +68,41 @@ function signedInEmailFromResponse(value: unknown): string | null {
   return normalizeEmail(user.email);
 }
 
-async function sendAdminLoginAlert(signedInEmail: string) {
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (character) => {
+    const replacements: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+    return replacements[character] ?? character;
+  });
+}
+
+function publicLogoUrl() {
+  const candidates = [
+    process.env.URL,
+    process.env.DEPLOY_PRIME_URL,
+    process.env.DEPLOY_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    process.env.VERCEL_URL,
+  ];
+
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    try {
+      const url = new URL(candidate.includes("://") ? candidate : `https://${candidate}`);
+      if (url.protocol === "https:") return new URL("/cupox-logo.jpg", url.origin).toString();
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+async function sendAdminLoginAlert(signedInEmail: string, clientIp: string | undefined, userAgent: string | null) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM_EMAIL;
   if (!apiKey || !from) {
@@ -76,7 +111,60 @@ async function sendAdminLoginAlert(signedInEmail: string) {
   }
 
   try {
-    const sentAt = new Date().toISOString();
+    const ip = clientIp && isIP(clientIp) ? clientIp : "No disponible";
+    const browser = (userAgent ?? "No disponible")
+      .replace(/[\u0000-\u001f\u007f]/g, " ")
+      .slice(0, 240)
+      .trim() || "No disponible";
+    const occurredAt = new Intl.DateTimeFormat("es-CL", {
+      dateStyle: "long",
+      timeStyle: "short",
+      timeZone: "America/Santiago",
+    }).format(new Date());
+    const safeEmail = escapeHtml(signedInEmail);
+    const safeIp = escapeHtml(ip);
+    const safeBrowser = escapeHtml(browser);
+    const logoUrl = publicLogoUrl();
+    const logo = logoUrl
+      ? '<img src="cid:cupox-logo" alt="Cupox" width="112" style="display:block;width:112px;max-width:100%;height:auto;border:0">'
+      : '<span style="font-size:25px;font-weight:700;letter-spacing:-1px;color:#111827">Cupox</span>';
+    const html = `<!doctype html>
+<html lang="es">
+  <body style="margin:0;padding:0;background-color:#f5f7fb;font-family:Arial,Helvetica,sans-serif;color:#111827">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f5f7fb;padding:32px 12px">
+      <tr><td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background-color:#ffffff;border-radius:16px;overflow:hidden">
+          <tr><td style="padding:24px 32px 16px">${logo}</td></tr>
+          <tr><td style="padding:0 32px 32px">
+            <div style="display:inline-block;padding:7px 11px;border-radius:20px;background-color:#f5f7fb;color:#244bd2;font-size:12px;font-weight:700;letter-spacing:.7px">AVISO DE SEGURIDAD</div>
+            <h1 style="margin:18px 0 8px;font-size:25px;line-height:1.25;color:#111827">Nuevo acceso de administrador</h1>
+            <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#111827">Se inició sesión correctamente en la administración de Cupox.</p>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f5f7fb;border-radius:12px">
+              <tr><td style="padding:16px 18px 12px;font-size:12px;font-weight:700;letter-spacing:.6px;color:#244bd2">CUENTA</td></tr>
+              <tr><td style="padding:0 18px 16px;font-size:15px;line-height:1.5;color:#111827;word-break:break-word">${safeEmail}</td></tr>
+              <tr><td style="padding:14px 18px 6px;border-top:1px solid #ffffff;font-size:12px;font-weight:700;letter-spacing:.6px;color:#244bd2">DIRECCIÓN IP</td></tr>
+              <tr><td style="padding:0 18px 14px;font-size:15px;line-height:1.5;color:#111827;font-family:monospace">${safeIp}</td></tr>
+              <tr><td style="padding:14px 18px 6px;border-top:1px solid #ffffff;font-size:12px;font-weight:700;letter-spacing:.6px;color:#244bd2">FECHA Y HORA · SANTIAGO</td></tr>
+              <tr><td style="padding:0 18px 14px;font-size:15px;line-height:1.5;color:#111827">${escapeHtml(occurredAt)}</td></tr>
+              <tr><td style="padding:14px 18px 6px;border-top:1px solid #ffffff;font-size:12px;font-weight:700;letter-spacing:.6px;color:#244bd2">NAVEGADOR / DISPOSITIVO</td></tr>
+              <tr><td style="padding:0 18px 16px;font-size:13px;line-height:1.5;color:#111827;word-break:break-word">${safeBrowser}</td></tr>
+            </table>
+            <p style="margin:22px 0 0;font-size:14px;line-height:1.6;color:#111827"><strong>¿No reconoces este acceso?</strong> Revisa la seguridad de tu cuenta de administrador.</p>
+          </td></tr>
+          <tr><td style="padding:16px 32px;background-color:#f5f7fb;font-size:12px;line-height:1.5;color:#111827">Notificación automática de seguridad · Cupox</td></tr>
+        </table>
+      </td></tr>
+    </table>
+  </body>
+</html>`;
+    const text = [
+      "NUEVO ACCESO DE ADMINISTRADOR — CUPOX",
+      `Cuenta: ${signedInEmail}`,
+      `Dirección IP: ${ip}`,
+      `Fecha y hora (Santiago): ${occurredAt}`,
+      `Navegador / dispositivo: ${browser}`,
+      "Si no reconoces este acceso, revisa la seguridad de tu cuenta de administrador.",
+    ].join("\n");
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -86,8 +174,10 @@ async function sendAdminLoginAlert(signedInEmail: string) {
       body: JSON.stringify({
         from,
         to: ["sasmay@outlook.com"],
-        subject: "Inicio de sesión en la administración de Cupox",
-        text: `Se inició sesión en la administración de Cupox con la cuenta ${signedInEmail}. Fecha y hora (UTC): ${sentAt}.`,
+        subject: "Nuevo acceso de administrador · Cupox",
+        html,
+        text,
+        ...(logoUrl ? { attachments: [{ path: logoUrl, filename: "cupox-logo.jpg", contentId: "cupox-logo" }] } : {}),
       }),
       signal: AbortSignal.timeout(5_000),
     });
@@ -98,7 +188,7 @@ async function sendAdminLoginAlert(signedInEmail: string) {
   }
 }
 
-async function authenticate(request: Request, path: string) {
+async function authenticate(request: Request, path: string, clientIp?: string) {
   if (path === "/api/auth/sign-up/email") {
     const limited = await enforceRateLimit(request, "owner-signup", 5, "15 m");
     if (limited) return limited;
@@ -137,7 +227,9 @@ async function authenticate(request: Request, path: string) {
           .map(normalizeEmail)
           .filter(Boolean),
       );
-      if (signedInEmail && adminEmails.has(signedInEmail)) await sendAdminLoginAlert(signedInEmail);
+      if (signedInEmail && adminEmails.has(signedInEmail)) {
+        await sendAdminLoginAlert(signedInEmail, clientIp, request.headers.get("user-agent"));
+      }
     }
     return response;
   }
@@ -578,7 +670,7 @@ async function appointmentApi(request: Request, codeInput: string, cancel: boole
   return Response.json(present(row ? toAppointment(row) : { ...found, status: "cancelled" }, business, service), { headers: NO_STORE });
 }
 
-async function dispatch(request: Request) {
+async function dispatch(request: Request, clientIp?: string) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
 
@@ -592,13 +684,13 @@ async function dispatch(request: Request) {
   const appointmentMatch = path.match(/^\/api\/appointments\/([^/]+)(\/cancel)?$/);
   if (appointmentMatch) return appointmentApi(request, appointmentMatch[1], Boolean(appointmentMatch[2]));
   if (path === "/api/businesses" || path.startsWith("/api/businesses/")) return ownerApi(request, path);
-  if (path === "/api/auth" || path.startsWith("/api/auth/")) return authenticate(request, path);
+  if (path === "/api/auth" || path.startsWith("/api/auth/")) return authenticate(request, path, clientIp);
   return error(404, "Ruta no encontrada.");
 }
 
-export async function handleApi(request: Request) {
+export async function handleApi(request: Request, clientIp?: string) {
   try {
-    return await dispatch(request);
+    return await dispatch(request, clientIp);
   } catch {
     return error(500, "No pudimos completar la solicitud. Intenta nuevamente.");
   }
