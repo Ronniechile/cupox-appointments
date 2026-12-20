@@ -30,8 +30,8 @@ export async function sendResendVerificationEmail(
       from,
       to: [email],
       subject: "Confirma tu correo de Cupox",
-      text: `Confirma tu correo para activar tu cuenta de Cupox: ${verificationUrl}`,
-      html: `<p>Confirma tu correo para activar tu cuenta de Cupox.</p><p><a href="${escapeHtml(verificationUrl)}">Confirmar mi correo</a></p>`,
+      text: `Confirma tu correo para activar tu cuenta de Cupox. El enlace vence en 1 hora. Después de confirmar, vuelve al panel e inicia sesión: ${verificationUrl}`,
+      html: `<p>Confirma tu correo para activar tu cuenta de Cupox.</p><p><a href="${escapeHtml(verificationUrl)}">Confirmar mi correo</a></p><p>El enlace vence en 1 hora. Después de confirmar, vuelve al panel e inicia sesión.</p>`,
     }),
   });
 
