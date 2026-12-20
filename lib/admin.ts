@@ -51,7 +51,12 @@ function sameOriginMutation(request: Request) {
   const origin = request.headers.get("origin");
   if (!origin) return false;
   try {
-    return new URL(origin).origin === new URL(request.url).origin;
+    const originUrl = new URL(origin);
+    if (originUrl.origin === new URL(request.url).origin) return true;
+    const hosts = [request.headers.get("x-forwarded-host"), request.headers.get("host"), new URL(request.url).host]
+      .flatMap((value) => (value ? value.split(",") : []))
+      .map((value) => value.trim().toLowerCase());
+    return hosts.includes(originUrl.host.toLowerCase());
   } catch {
     return false;
   }

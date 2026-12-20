@@ -248,6 +248,7 @@ function openConfirm({ title, message, action, buttonText = "Confirmar" }) {
   $("#confirm-title").textContent = title;
   $("#confirm-message").textContent = message;
   $("#confirm-accept").textContent = buttonText;
+  setFeedback($("#confirm-error"), "", true);
   $("#confirm-dialog").hidden = false;
   $("#confirm-cancel").focus();
 }
@@ -416,6 +417,7 @@ document.addEventListener("click", async (event) => {
       } catch (error) {
         setFeedback($("#global-feedback"), error.message, true);
         toggleBusiness.disabled = false;
+        throw error;
       }
     };
     if (nextStatus === "inactive") {
@@ -453,6 +455,7 @@ document.addEventListener("click", async (event) => {
       } catch (error) {
         setFeedback($("#global-feedback"), error.message, true);
         toggleService.disabled = false;
+        throw error;
       }
     };
     if (nextActive) {
@@ -512,6 +515,7 @@ $("#business-list").addEventListener("click", (event) => {
       } catch (error) {
         setFeedback($("#global-feedback"), error.message, true);
         button.disabled = false;
+        throw error;
       }
     },
   });
@@ -535,6 +539,7 @@ $("#daily-reservations-list").addEventListener("click", (event) => {
       } catch (error) {
         setFeedback($("#global-feedback"), error.message, true);
         button.disabled = false;
+        throw error;
       }
     },
   });
@@ -548,9 +553,12 @@ $("#confirm-accept").addEventListener("click", async (event) => {
   if (!state.pendingConfirm) return;
   const button = event.currentTarget;
   setBusy(button, true, "Procesando…");
+  setFeedback($("#confirm-error"), "", true);
   try {
     await state.pendingConfirm();
     closeConfirm();
+  } catch (error) {
+    setFeedback($("#confirm-error"), error.message || "No pudimos completar la acción.", true);
   } finally {
     setBusy(button, false);
   }
