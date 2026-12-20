@@ -37,7 +37,9 @@ test("sends the verification link through the Resend API", async () => {
   assert.equal(payload.from, "Cupox <test@example.com>");
   assert.deepEqual(payload.to, ["owner@example.com"]);
   assert.match(payload.text, /https:\/\/cupox\.example\/verify\?token=test&callbackURL=%2F/);
+  assert.match(payload.text, /enlace vence en 1 hora/i);
   assert.match(payload.html, /token=test&amp;callbackURL=/);
+  assert.match(payload.html, /el enlace vence en 1 hora/i);
 });
 
 test("fails closed when Resend settings are unavailable", async () => {

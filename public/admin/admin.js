@@ -11,8 +11,9 @@ async function api(path, options = {}) {
   const response = await fetch(path, { ...options, headers, credentials: "same-origin", cache: "no-store" });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(data.error || "No pudimos completar la solicitud.");
+    const error = new Error(data.error || data.message || "No pudimos completar la solicitud.");
     error.status = response.status;
+    error.code = data.code;
     throw error;
   }
   return data;
@@ -273,11 +274,20 @@ $("#login-form").addEventListener("submit", async (event) => {
   const submit = $("#login-submit");
   setBusy(submit, true, "Verificando…");
   try {
-    await api("/api/auth/sign-in/email", { method: "POST", body: JSON.stringify({ email, password }) });
+    await api("/api/auth/sign-in/email", {
+      method: "POST",
+      body: JSON.stringify({ email, password, callbackURL: "/admin/" }),
+    });
     state.email = email;
     await loadDashboard();
   } catch (error) {
-    errorEl.textContent = error.status === 403 ? "La cuenta inició sesión, pero no está autorizada para administrar Cupox." : "No pudimos iniciar sesión. Revisa tus datos e inténtalo otra vez.";
+    if (error.code === "EMAIL_NOT_VERIFIED") {
+      errorEl.textContent = "Tu correo aún no está confirmado. Te enviamos un enlace nuevo; abre el más reciente antes de 1 hora. Al confirmarlo volverás aquí e iniciarás sesión de nuevo.";
+    } else if (error.status === 403) {
+      errorEl.textContent = "Esta cuenta no está autorizada para administrar Cupox.";
+    } else {
+      errorEl.textContent = "No pudimos iniciar sesión. Revisa tus datos e inténtalo otra vez.";
+    }
   } finally {
     setBusy(submit, false);
   }
