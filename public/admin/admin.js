@@ -427,14 +427,37 @@ $("#business-list").addEventListener("click", async (event) => {
   const toggleService = event.target.closest("[data-toggle-service]");
   if (toggleService) {
     const nextActive = toggleService.dataset.nextActive === "true";
-    toggleService.disabled = true;
-    try {
-      await api(`/api/admin/services/${encodeURIComponent(toggleService.dataset.toggleService)}`, { method: "PATCH", body: JSON.stringify({ active: nextActive }) });
-      await loadDashboard();
-      setFeedback($("#global-feedback"), nextActive ? "Servicio reactivado." : "Servicio pausado.");
-    } catch (error) {
-      setFeedback($("#global-feedback"), error.message, true);
-      toggleService.disabled = false;
+    const serviceId = toggleService.dataset.toggleService;
+    const service = state.snapshot?.businesses
+      .flatMap((business) => business.services)
+      .find((item) => item.id === serviceId);
+    if (!service) {
+      setFeedback($("#global-feedback"), "No encontramos este servicio. Actualiza el panel e inténtalo de nuevo.", true);
+      return;
+    }
+    const saveStatus = async () => {
+      toggleService.disabled = true;
+      try {
+        await api(`/api/admin/services/${encodeURIComponent(serviceId)}`, {
+          method: "PATCH",
+          body: JSON.stringify({ active: nextActive }),
+        });
+        await loadDashboard();
+        setFeedback($("#global-feedback"), nextActive ? "Servicio reactivado." : "Servicio pausado; ya no aparecerá en la página principal.");
+      } catch (error) {
+        setFeedback($("#global-feedback"), error.message, true);
+        toggleService.disabled = false;
+      }
+    };
+    if (nextActive) {
+      await saveStatus();
+    } else {
+      openConfirm({
+        title: "¿Pausar este servicio?",
+        message: `Los clientes ya no podrán reservar ${service.name}. ¿Quieres continuar?`,
+        buttonText: "Sí, pausar servicio",
+        action: saveStatus,
+      });
     }
   }
 });
