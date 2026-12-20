@@ -24,6 +24,16 @@ function setFeedback(element, message = "", isError = false) {
   element.classList.toggle("error", isError);
 }
 
+const verificationNotice = new URLSearchParams(window.location.search).get("emailVerified");
+if (verificationNotice === "1") {
+  const notice = $("#verification-notice");
+  notice.textContent = "Correo confirmado. Para entrar al panel, inicia sesión con tu correo y contraseña.";
+  notice.hidden = false;
+  const cleanUrl = new URL(window.location.href);
+  cleanUrl.searchParams.delete("emailVerified");
+  window.history.replaceState(null, "", `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`);
+}
+
 function setBusy(button, busy, text) {
   if (busy) {
     button.dataset.originalText = button.textContent;
@@ -276,7 +286,7 @@ $("#login-form").addEventListener("submit", async (event) => {
   try {
     await api("/api/auth/sign-in/email", {
       method: "POST",
-      body: JSON.stringify({ email, password, callbackURL: "/admin/" }),
+      body: JSON.stringify({ email, password, callbackURL: "/admin/?emailVerified=1" }),
     });
     state.email = email;
     await loadDashboard();
