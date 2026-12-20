@@ -2,6 +2,10 @@
   "outputDirectory": "public",
   "rewrites": [
     {
+      "source": "/api/auth/verify-email",
+      "destination": "/api/auth/get-session?__authRoute=verify-email"
+    },
+    {
       "source": "/api/admin/:adminPath*",
       "destination": "/api/admin?__adminRoute=:adminPath*"
     }
