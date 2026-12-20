@@ -126,7 +126,7 @@ async function sendAdminLoginAlert(signedInEmail: string, clientIp: string | und
     const safeBrowser = escapeHtml(browser);
     const logoUrl = publicLogoUrl();
     const logo = logoUrl
-      ? '<img src="cid:cupox-logo" alt="Cupox" width="112" style="display:block;width:112px;max-width:100%;height:auto;border:0">'
+      ? `<a href="${escapeHtml(new URL(logoUrl).origin)}" style="display:inline-block;text-decoration:none"><img src="${escapeHtml(logoUrl)}" alt="Cupox" width="112" style="display:block;width:112px;max-width:100%;height:auto;border:0"></a>`
       : '<span style="font-size:25px;font-weight:700;letter-spacing:-1px;color:#111827">Cupox</span>';
     const html = `<!doctype html>
 <html lang="es">
@@ -177,7 +177,6 @@ async function sendAdminLoginAlert(signedInEmail: string, clientIp: string | und
         subject: "Nuevo acceso de administrador · Cupox",
         html,
         text,
-        ...(logoUrl ? { attachments: [{ path: logoUrl, filename: "cupox-logo.jpg", contentId: "cupox-logo" }] } : {}),
       }),
       signal: AbortSignal.timeout(5_000),
     });
