@@ -11,6 +11,9 @@ importers:
       '@netlify/functions':
         specifier: ^7.0.0
         version: 7.1.1
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
       '@upstash/ratelimit':
         specifier: ^2.2.4
         version: 2.2.4(@upstash/redis@1.41.1)
@@ -27,9 +30,6 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
     devDependencies:
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
       '@types/pg':
         specifier: ^8.23.1
         version: 8.23.1
