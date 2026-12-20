@@ -4,7 +4,8 @@
   --card: #fffdfa;
   --ink: #211f1b;
   --muted: #736d63;
-  --accent: #bd4b32;
+  --accent: #b93838;
+  --success: #28754c;
   --line: color-mix(in srgb, var(--ink) 16%, transparent);
   --radius: 14px;
   --display: "Bricolage Grotesque", Georgia, serif;
@@ -16,7 +17,8 @@
   --card: #292e2b;
   --ink: #f5f1e9;
   --muted: #b7b1a7;
-  --accent: #e07b5e;
+  --accent: #f28b82;
+  --success: #8dd0a4;
   --line: color-mix(in srgb, var(--ink) 18%, transparent);
 }
 
@@ -93,9 +95,12 @@ textarea { resize: vertical; }
 .date-step { min-height: 42px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 9px; background: transparent; color: var(--ink); cursor: pointer; font-size: 13px; font-weight: 700; }
 .date-step:hover { border-color: var(--accent); color: var(--accent); }
 .daily-list-heading { margin-bottom: 8px; color: var(--muted); font-size: 13px; }
-.daily-reservations-list { display: grid; }
-.daily-reservation-row { padding: 14px 0; display: grid; grid-template-columns: 72px minmax(150px, 1fr) minmax(160px, .9fr) auto minmax(100px, .7fr) auto; align-items: center; gap: 14px; border-top: 1px solid var(--line); }
+.daily-reservations-list { display: grid; gap: 8px; }
+.daily-reservation-row { padding: 14px 12px; display: grid; grid-template-columns: 72px minmax(150px, 1fr) minmax(160px, .9fr) auto minmax(100px, .7fr) auto; align-items: center; gap: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.daily-reservation-row.is-confirmed { border-color: color-mix(in srgb, var(--success) 30%, var(--line)); background: color-mix(in srgb, var(--success) 6%, var(--card)); }
+.daily-reservation-row.is-cancelled { border-color: color-mix(in srgb, var(--accent) 30%, var(--line)); background: color-mix(in srgb, var(--accent) 6%, var(--card)); }
 .daily-reservation-time { color: var(--accent); font: 700 20px/1 var(--display); }
+.daily-reservation-row.is-confirmed .daily-reservation-time { color: var(--success); }
 .daily-reservation-main, .daily-reservation-business { min-width: 0; display: grid; gap: 3px; }
 .daily-reservation-main strong, .daily-reservation-business strong { font-size: 14px; }
 .daily-reservation-main span, .daily-reservation-business span { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
@@ -130,13 +135,18 @@ textarea { resize: vertical; }
 .reservations-panel { margin: 12px 0 0 42px; padding: 12px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--paper) 65%, var(--card)); }
 .reservations-heading { margin-bottom: 9px; display: flex; align-items: center; gap: 8px; font-size: 12px; }
 .reservations-heading span { min-width: 20px; padding: 1px 6px; border-radius: 99px; background: var(--card); color: var(--muted); text-align: center; }
-.reservation-row { padding: 10px 0; display: grid; grid-template-columns: minmax(150px, .8fr) minmax(170px, 1fr) minmax(150px, 1fr) auto; align-items: center; gap: 12px; border-top: 1px solid var(--line); }
+.reservation-row { padding: 10px 12px; display: grid; grid-template-columns: minmax(150px, .8fr) minmax(170px, 1fr) minmax(150px, 1fr) auto; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.reservation-row.is-confirmed { border-color: color-mix(in srgb, var(--success) 30%, var(--line)); background: color-mix(in srgb, var(--success) 6%, var(--card)); }
+.reservation-row.is-cancelled { border-color: color-mix(in srgb, var(--accent) 30%, var(--line)); background: color-mix(in srgb, var(--accent) 6%, var(--card)); }
 .reservation-date, .reservation-customer { display: grid; gap: 3px; }
 .reservation-date strong, .reservation-customer strong { font-size: 13px; }
 .reservation-customer span, .reservation-code { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
-.status-label { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; }
-.status-label::before { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); content: ""; }
-.status-label.confirmed::before { background: var(--accent); }
+.status-label { width: fit-content; padding: 4px 8px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--muted); font-size: 12px; line-height: 1.2; font-weight: 700; }
+.status-label::before { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--muted); content: ""; }
+.status-label.confirmed { border-color: color-mix(in srgb, var(--success) 32%, transparent); background: color-mix(in srgb, var(--success) 10%, var(--card)); color: var(--success); }
+.status-label.cancelled { border-color: color-mix(in srgb, var(--accent) 32%, transparent); background: color-mix(in srgb, var(--accent) 10%, var(--card)); color: var(--accent); }
+.status-label.confirmed::before { background: var(--success); }
+.status-label.cancelled::before { background: var(--accent); }
 .empty-state { padding: 28px 18px; color: var(--muted); text-align: center; }
 .reservation-empty { padding: 14px; border-top: 1px solid var(--line); font-size: 13px; }
 
@@ -186,7 +196,8 @@ textarea { resize: vertical; }
   .date-picker-controls { display: grid; grid-template-columns: 1fr 1fr; align-items: end; }
   .date-field { grid-column: 1 / -1; }
   .daily-reservation-row { grid-template-columns: 54px 1fr auto; gap: 10px; }
-  .daily-reservation-business, .daily-reservation-row .reservation-code { grid-column: 2 / -1; }
+  .daily-reservation-business { grid-column: 2 / -1; }
+  .daily-reservation-row > .status-label, .daily-reservation-row .reservation-code { grid-column: 1 / -1; }
   .daily-reservation-row > .button { grid-column: 1 / -1; }
   .business-actions, .card-actions { justify-content: start; }
   .business-actions .button, .business-actions .badge { flex: 1; }
