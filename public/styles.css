@@ -302,6 +302,11 @@ em { font-style: normal; }
 
 /* ---------- Ticket (rail + confirmation) ---------- */
 .rail { position: sticky; top: 100px; }
+.quick-lookup { margin-top: 18px; padding: 18px; border: 1.5px solid var(--line); border-radius: 18px; background: var(--paper); }
+.quick-lookup h2 { margin: 0 0 6px; font-size: 19px; font-weight: 600; }
+.quick-lookup > p { margin: 0 0 16px; color: var(--ink-2); font-size: 14px; }
+.quick-lookup .form { grid-template-columns: 1fr; gap: 12px; }
+.quick-lookup .saved { margin-top: 18px; }
 .ticket {
   --notch: 14px;
   position: relative; background: var(--ink); color: var(--paper); border-radius: 18px; padding: 24px;
