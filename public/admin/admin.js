@@ -2,7 +2,8 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 const currency = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
 const sectorNames = { belleza: "Belleza", automotriz: "Automotriz", salud: "Salud" };
-const state = { snapshot: null, email: "", editingBusinessId: null, serviceBusinessId: null, editingServiceId: null, pendingConfirm: null, businessSearch: "", expandedBusinesses: new Set(), expandedServices: new Set() };
+const localISODate = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+const state = { snapshot: null, email: "", editingBusinessId: null, serviceBusinessId: null, editingServiceId: null, pendingConfirm: null, businessSearch: "", expandedBusinesses: new Set(), expandedServices: new Set(), activeTab: "businesses", selectedDate: localISODate() };
 
 async function api(path, options = {}) {
   const headers = new Headers(options.headers || {});
@@ -65,6 +66,37 @@ function formatDate(date, time) {
   return `${displayDate} · ${time || "—"}`;
 }
 
+function renderDailyReservations() {
+  const dateInput = $("#reservation-date");
+  const list = $("#daily-reservations-list");
+  dateInput.value = state.selectedDate;
+  const appointments = (state.snapshot?.appointments || [])
+    .filter((appointment) => appointment.date === state.selectedDate)
+    .sort((left, right) => String(left.time).localeCompare(String(right.time)));
+  const dateLabel = new Intl.DateTimeFormat("es-CL", { dateStyle: "full" }).format(new Date(`${state.selectedDate}T12:00:00`));
+  $("#daily-reservations-heading").textContent = dateLabel;
+  $("#daily-reservations-count").textContent = `${appointments.length} ${appointments.length === 1 ? "reserva" : "reservas"}`;
+  list.innerHTML = appointments.length ? appointments.map((appointment) => `<article class="daily-reservation-row">
+    <div class="daily-reservation-time">${escapeHTML(appointment.time || "—")}</div>
+    <div class="daily-reservation-main"><strong>${escapeHTML(appointment.customerName)}</strong><span>${escapeHTML(appointment.customerEmail)}${appointment.customerPhone ? ` · ${escapeHTML(appointment.customerPhone)}` : ""}</span></div>
+    <div class="daily-reservation-business"><strong>${escapeHTML(appointment.businessName || "Negocio")}</strong><span>${escapeHTML(appointment.serviceName || "Servicio")}</span></div>
+    <span class="status-label ${appointment.status === "confirmed" ? "confirmed" : ""}">${appointment.status === "confirmed" ? "Confirmada" : "Cancelada"}</span>
+    <span class="reservation-code">Código ${escapeHTML(appointment.code)}</span>
+    ${appointment.status === "confirmed" ? `<button class="button button-light button-small" type="button" data-cancel-appointment="${Number(appointment.id)}">Cancelar</button>` : ""}
+  </article>`).join("") : '<p class="empty-state">No hay reservas para este día.</p>';
+}
+
+function setActiveTab(tab) {
+  state.activeTab = tab;
+  document.querySelectorAll("[data-admin-tab]").forEach((button) => {
+    const selected = button.dataset.adminTab === tab;
+    button.setAttribute("aria-selected", String(selected));
+    button.tabIndex = selected ? 0 : -1;
+  });
+  $("#businesses-panel").hidden = tab !== "businesses";
+  $("#daily-reservations-panel").hidden = tab !== "reservations";
+}
+
 function renderBusinesses(businesses = state.snapshot?.businesses || []) {
   const list = $("#business-list");
   const resultCount = $("#business-result-count");
@@ -102,8 +134,8 @@ function renderBusinesses(businesses = state.snapshot?.businesses || []) {
     return `<article class="business-card" data-business-card="${escapeHTML(businessId)}">
       <div class="business-card-head">
         <button class="business-toggle" type="button" data-toggle-business-details="${escapeHTML(businessId)}" aria-expanded="${businessOpen}" aria-controls="business-content-${businessIndex}">
-          <span class="disclosure-icon" aria-hidden="true">⌄</span>
           <span class="business-toggle-copy"><strong class="business-name">${escapeHTML(business.name)}</strong><span class="business-subtitle">${escapeHTML(sectorNames[business.sector] || business.sectorLabel || business.sector)} · ${escapeHTML(business.address || "Sin dirección")}</span><span class="business-owner">${escapeHTML(business.ownerEmail || "Sin cuenta propietaria vinculada")}</span></span>
+          <span class="disclosure-label">${businessOpen ? "Ocultar detalles" : "Ver detalles"}</span>
         </button>
         <div class="business-actions">
           <span class="badge ${business.status === "inactive" ? "is-inactive" : ""}">${business.status === "active" ? "Activo" : "Inactivo"}</span>
@@ -123,8 +155,8 @@ function renderBusinesses(businesses = state.snapshot?.businesses || []) {
           return `<article class="service-card" data-service-row="${escapeHTML(serviceId)}">
             <div class="service-row-head">
               <button class="service-toggle" type="button" data-toggle-service-reservations="${escapeHTML(serviceId)}" data-business-id="${escapeHTML(businessId)}" aria-expanded="${serviceOpen}" aria-controls="${reservationsId}">
-                <span class="disclosure-icon" aria-hidden="true">⌄</span>
                 <span class="service-toggle-copy"><strong>${escapeHTML(service.name)}${service.active ? "" : " · Pausado"}</strong><span class="service-details">${Number(service.durationMinutes)} min · ${currency.format(Number(service.priceCLP))} · ${serviceAppointments.length} ${serviceAppointments.length === 1 ? "reserva" : "reservas"}</span></span>
+                <span class="disclosure-label">${serviceOpen ? "Ocultar reservas" : "Ver reservas"}</span>
               </button>
               <div class="card-actions"><button class="button button-light button-small" type="button" data-edit-service="${escapeHTML(serviceId)}">Editar</button><button class="button button-light button-small" type="button" data-toggle-service="${escapeHTML(serviceId)}" data-next-active="${String(!service.active)}">${service.active ? "Pausar" : "Reactivar"}</button></div>
             </div>
@@ -155,6 +187,7 @@ async function loadDashboard() {
     $("#dashboard-view").hidden = false;
     $("#admin-email").textContent = state.email;
     renderBusinesses(snapshot.businesses || []);
+    renderDailyReservations();
     setFeedback($("#global-feedback"), "Datos actualizados.");
     return true;
   } catch (error) {
@@ -271,6 +304,39 @@ $("#business-search").addEventListener("input", (event) => {
   renderBusinesses();
 });
 
+document.querySelectorAll("[data-admin-tab]").forEach((button) => {
+  button.addEventListener("click", () => setActiveTab(button.dataset.adminTab));
+  button.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const tabs = [...document.querySelectorAll("[data-admin-tab]")];
+    const direction = event.key === "ArrowRight" ? 1 : -1;
+    const nextTab = tabs[(tabs.indexOf(button) + direction + tabs.length) % tabs.length];
+    nextTab.focus();
+    setActiveTab(nextTab.dataset.adminTab);
+  });
+});
+
+$("#reservation-date").addEventListener("change", (event) => {
+  if (!event.currentTarget.value) return;
+  state.selectedDate = event.currentTarget.value;
+  renderDailyReservations();
+});
+
+function shiftSelectedDate(days) {
+  const date = new Date(`${state.selectedDate}T12:00:00`);
+  date.setDate(date.getDate() + days);
+  state.selectedDate = localISODate(date);
+  renderDailyReservations();
+}
+
+$("#previous-day").addEventListener("click", () => shiftSelectedDate(-1));
+$("#next-day").addEventListener("click", () => shiftSelectedDate(1));
+$("#today-button").addEventListener("click", () => {
+  state.selectedDate = localISODate();
+  renderDailyReservations();
+});
+
 $("#add-business-button").addEventListener("click", () => openBusinessDialog());
 
 $("#business-form").addEventListener("submit", async (event) => {
@@ -335,14 +401,26 @@ $("#business-list").addEventListener("click", async (event) => {
     const business = state.snapshot?.businesses.find((item) => item.id === toggleBusiness.dataset.toggleBusiness);
     if (!business) return;
     const nextStatus = toggleBusiness.dataset.nextStatus;
-    toggleBusiness.disabled = true;
-    try {
-      await api(`/api/admin/businesses/${encodeURIComponent(business.id)}`, { method: "PATCH", body: JSON.stringify({ status: nextStatus }) });
-      await loadDashboard();
-      setFeedback($("#global-feedback"), nextStatus === "active" ? "Negocio activado." : "Negocio desactivado.");
-    } catch (error) {
-      setFeedback($("#global-feedback"), error.message, true);
-      toggleBusiness.disabled = false;
+    const saveStatus = async () => {
+      toggleBusiness.disabled = true;
+      try {
+        await api(`/api/admin/businesses/${encodeURIComponent(business.id)}`, { method: "PATCH", body: JSON.stringify({ status: nextStatus }) });
+        await loadDashboard();
+        setFeedback($("#global-feedback"), nextStatus === "active" ? "Negocio activado." : "Negocio desactivado.");
+      } catch (error) {
+        setFeedback($("#global-feedback"), error.message, true);
+        toggleBusiness.disabled = false;
+      }
+    };
+    if (nextStatus === "inactive") {
+      openConfirm({
+        title: "¿Desactivar este negocio?",
+        message: `Se pausará la disponibilidad de ${business.name} y no podrá recibir nuevas reservas. ¿Estás de acuerdo?`,
+        buttonText: "Sí, desactivar",
+        action: saveStatus,
+      });
+    } else {
+      await saveStatus();
     }
     return;
   }
@@ -410,6 +488,29 @@ $("#business-list").addEventListener("click", (event) => {
   });
 });
 
+$("#daily-reservations-list").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-cancel-appointment]");
+  if (!button) return;
+  const appointment = state.snapshot?.appointments.find((item) => Number(item.id) === Number(button.dataset.cancelAppointment));
+  if (!appointment) return;
+  openConfirm({
+    title: "Cancelar esta reserva",
+    message: `Se cancelará la cita ${appointment.code} de ${appointment.customerName}. Esta acción libera el horario.`,
+    buttonText: "Cancelar reserva",
+    action: async () => {
+      button.disabled = true;
+      try {
+        await api(`/api/admin/appointments/${Number(appointment.id)}`, { method: "DELETE" });
+        await loadDashboard();
+        setFeedback($("#global-feedback"), "Reserva cancelada y horario liberado.");
+      } catch (error) {
+        setFeedback($("#global-feedback"), error.message, true);
+        button.disabled = false;
+      }
+    },
+  });
+});
+
 $("#confirm-cancel").addEventListener("click", closeConfirm);
 $("#confirm-dialog").addEventListener("click", (event) => {
   if (event.target === event.currentTarget) closeConfirm();
@@ -441,6 +542,7 @@ api("/api/admin").then((snapshot) => {
   $("#login-view").hidden = true;
   $("#dashboard-view").hidden = false;
   renderBusinesses(snapshot.businesses || []);
+  renderDailyReservations();
 }).catch((error) => {
   if (error.status === 403) $("#login-error").textContent = error.message;
   else if (error.status !== 401) $("#login-error").textContent = "No pudimos conectar con el panel. Intenta nuevamente.";

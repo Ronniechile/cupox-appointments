@@ -81,15 +81,33 @@ textarea { resize: vertical; }
 .section-heading p { margin: 0; color: var(--muted); font-size: 14px; }
 .search-field { width: min(100%, 390px); }
 .search-field input { min-height: 44px; }
+.admin-tabs { margin: 0 0 14px; display: flex; gap: 8px; border-bottom: 1px solid var(--line); }
+.admin-tab { min-height: 44px; padding: 10px 16px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); cursor: pointer; font-weight: 700; }
+.admin-tab[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--ink); }
+.daily-reservations-panel { margin-top: 14px; }
+.daily-section-heading { align-items: center; }
+.date-picker-controls { display: flex; align-items: end; gap: 8px; }
+.date-field { min-width: 170px; margin: 0; }
+.date-field > span { color: var(--muted); font-size: 12px; }
+.date-field input { min-height: 42px; }
+.date-step { min-height: 42px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 9px; background: transparent; color: var(--ink); cursor: pointer; font-size: 13px; font-weight: 700; }
+.date-step:hover { border-color: var(--accent); color: var(--accent); }
+.daily-list-heading { margin-bottom: 8px; color: var(--muted); font-size: 13px; }
+.daily-reservations-list { display: grid; }
+.daily-reservation-row { padding: 14px 0; display: grid; grid-template-columns: 72px minmax(150px, 1fr) minmax(160px, .9fr) auto minmax(100px, .7fr) auto; align-items: center; gap: 14px; border-top: 1px solid var(--line); }
+.daily-reservation-time { color: var(--accent); font: 700 20px/1 var(--display); }
+.daily-reservation-main, .daily-reservation-business { min-width: 0; display: grid; gap: 3px; }
+.daily-reservation-main strong, .daily-reservation-business strong { font-size: 14px; }
+.daily-reservation-main span, .daily-reservation-business span { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .business-list-heading { margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .business-list-heading > span { color: var(--muted); font-size: 13px; }
 .business-list { display: grid; gap: 10px; }
 .business-card { padding: 16px 18px; border: 1px solid var(--line); border-radius: 13px; background: var(--card); }
 .business-card-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
-.business-toggle, .service-toggle { min-width: 0; padding: 0; display: flex; align-items: center; gap: 13px; border: 0; background: transparent; color: var(--ink); cursor: pointer; text-align: left; }
+.business-toggle, .service-toggle { min-width: 0; padding: 0; display: flex; align-items: center; justify-content: space-between; gap: 13px; border: 0; background: transparent; color: var(--ink); cursor: pointer; text-align: left; }
 .business-toggle { flex: 1; }
-.disclosure-icon { width: 30px; height: 30px; flex: 0 0 auto; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; color: var(--accent); font-size: 19px; line-height: 1; transition: transform .16s ease; }
-.business-toggle[aria-expanded="true"] .disclosure-icon, .service-toggle[aria-expanded="true"] .disclosure-icon { transform: rotate(180deg); }
+.disclosure-label { flex: 0 0 auto; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.business-toggle:hover .disclosure-label, .service-toggle:hover .disclosure-label { border-color: var(--accent); color: var(--accent); }
 .business-toggle-copy, .service-toggle-copy { min-width: 0; display: grid; gap: 3px; }
 .business-name { font: 700 19px/1.2 var(--display); letter-spacing: -.02em; }
 .business-subtitle, .business-owner { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
@@ -161,6 +179,15 @@ textarea { resize: vertical; }
   .business-card { padding: 14px; }
   .business-card-head, .service-row-head { align-items: stretch; flex-direction: column; }
   .business-toggle { width: 100%; }
+  .disclosure-label { font-size: 11px; }
+  .admin-tabs { overflow-x: auto; }
+  .admin-tab { flex: 0 0 auto; padding-inline: 12px; }
+  .daily-section-heading { align-items: stretch; }
+  .date-picker-controls { display: grid; grid-template-columns: 1fr 1fr; align-items: end; }
+  .date-field { grid-column: 1 / -1; }
+  .daily-reservation-row { grid-template-columns: 54px 1fr auto; gap: 10px; }
+  .daily-reservation-business, .daily-reservation-row .reservation-code { grid-column: 2 / -1; }
+  .daily-reservation-row > .button { grid-column: 1 / -1; }
   .business-actions, .card-actions { justify-content: start; }
   .business-actions .button, .business-actions .badge { flex: 1; }
   .service-section-head { align-items: start; flex-direction: column; }
