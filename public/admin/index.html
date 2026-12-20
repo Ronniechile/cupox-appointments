@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f3eee5" />
+  <meta name="description" content="Administración de Cupox." />
+  <title>Administración · Cupox</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/admin/admin.css" />
+  <script type="module" src="/admin/admin.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Cupox, volver al sitio">
+      <span class="brand-mark" aria-hidden="true">c</span><span>cupox</span><span class="brand-divider">/</span><span class="brand-section">Administración</span>
+    </a>
+    <a class="site-link" href="/">Volver al sitio <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main class="main-shell">
+    <section id="login-view" class="login-layout" aria-labelledby="login-title">
+      <div class="intro-copy">
+        <p class="eyebrow">Panel interno</p>
+        <h1 id="login-title">La operación,<br /><em>en orden.</em></h1>
+        <p>Ingresa con tu cuenta autorizada para gestionar los negocios y las reservas de Cupox.</p>
+      </div>
+      <form id="login-form" class="login-card" novalidate>
+        <div class="card-heading">
+          <span class="card-kicker">Acceso seguro</span>
+          <h2>Iniciar sesión</h2>
+        </div>
+        <label class="field"><span>Correo electrónico</span><input name="email" type="email" autocomplete="username" required maxlength="120" placeholder="admin@cupox.cl" /></label>
+        <label class="field"><span>Contraseña</span><input name="password" type="password" autocomplete="current-password" required minlength="8" /></label>
+        <p id="login-error" class="feedback error" role="alert" aria-live="polite"></p>
+        <button class="button button-dark" type="submit" id="login-submit">Entrar al panel</button>
+        <p class="fine-print">El acceso está limitado a las cuentas autorizadas por Cupox.</p>
+      </form>
+    </section>
+
+    <section id="dashboard-view" class="dashboard" hidden aria-labelledby="dashboard-title">
+      <div class="dashboard-heading">
+        <div>
+          <p class="eyebrow">Vista general</p>
+          <h1 id="dashboard-title">Administración</h1>
+          <p class="signed-in">Sesión: <span id="admin-email"></span></p>
+        </div>
+        <div class="heading-actions">
+          <button class="button button-light" id="refresh-button" type="button">Actualizar datos</button>
+          <button class="button button-dark" id="signout-button" type="button">Cerrar sesión</button>
+        </div>
+      </div>
+
+      <p id="global-feedback" class="feedback" role="status" aria-live="polite"></p>
+
+      <div class="metrics" aria-label="Resumen">
+        <article class="metric"><span>Negocios</span><strong id="count-businesses">—</strong></article>
+        <article class="metric"><span>Planes Premium</span><strong id="count-premium">—</strong></article>
+        <article class="metric"><span>Reservas</span><strong id="count-appointments">—</strong></article>
+      </div>
+
+      <div class="workspace">
+        <div class="tab-row" role="tablist" aria-label="Secciones de administración">
+          <button class="tab is-active" id="tab-businesses" type="button" role="tab" aria-selected="true" aria-controls="businesses-panel" data-tab="businesses">Negocios <span id="business-tab-count">0</span></button>
+          <button class="tab" id="tab-appointments" type="button" role="tab" aria-selected="false" aria-controls="appointments-panel" data-tab="appointments">Reservas <span id="appointment-tab-count">0</span></button>
+          <button class="button button-accent tab-action" type="button" id="add-business-button">Agregar negocio <span aria-hidden="true">+</span></button>
+        </div>
+
+        <section id="businesses-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-businesses">
+          <div class="section-heading"><div><h2>Negocios</h2><p>Perfil, plan, acceso y servicios.</p></div></div>
+          <div id="business-list" class="business-list" aria-live="polite" aria-busy="true"></div>
+        </section>
+
+        <section id="appointments-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-appointments" hidden>
+          <div class="section-heading"><div><h2>Reservas</h2><p>Historial reciente y estado de cada cita.</p></div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Fecha y hora</th><th>Negocio</th><th>Servicio</th><th>Cliente</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+              <tbody id="appointment-list"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="business-dialog" class="dialog">
+    <form id="business-form" class="dialog-form">
+      <div class="dialog-heading"><div><p class="eyebrow">Negocio</p><h2 id="business-dialog-title">Agregar negocio</h2></div><button type="button" class="icon-button" data-close-dialog aria-label="Cerrar">×</button></div>
+      <label class="field"><span>Nombre</span><input name="name" required minlength="2" maxlength="80" /></label>
+      <label class="field"><span>Rubro</span><select name="sector" required><option value="belleza">Centro de belleza</option><option value="automotriz">Automotriz</option><option value="salud">Centro médico</option></select></label>
+      <label class="field"><span>Descripción breve</span><input name="tagline" maxlength="120" /></label>
+      <label class="field"><span>Dirección</span><input name="address" maxlength="180" /></label>
+      <label class="field"><span>Zona horaria</span><input name="timezone" value="America/Santiago" required /></label>
+      <label class="field"><span>Plan</span><select name="plan"><option value="free">Gratis</option><option value="premium">Premium</option></select></label>
+      <label class="field"><span>Estado</span><select name="status"><option value="active">Activo</option><option value="inactive">Inactivo</option></select></label>
+      <label class="field"><span>Correo de cuenta propietaria <small>(opcional)</small></span><input name="ownerEmail" type="email" maxlength="120" placeholder="Debe tener una cuenta Cupox" /></label>
+      <p id="business-form-error" class="feedback error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="button button-light" data-close-dialog>Cancelar</button><button class="button button-dark" type="submit" id="business-submit">Guardar negocio</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="service-dialog" class="dialog">
+    <form id="service-form" class="dialog-form">
+      <div class="dialog-heading"><div><p class="eyebrow">Catálogo</p><h2 id="service-dialog-title">Agregar servicio</h2></div><button type="button" class="icon-button" data-close-dialog aria-label="Cerrar">×</button></div>
+      <p class="dialog-context" id="service-business-name"></p>
+      <label class="field"><span>Nombre del servicio</span><input name="name" required minlength="2" maxlength="80" /></label>
+      <label class="field"><span>Descripción</span><textarea name="description" rows="3" maxlength="500"></textarea></label>
+      <label class="field"><span>Duración en minutos</span><input name="durationMinutes" type="number" min="5" max="480" step="5" value="30" required /></label>
+      <label class="field"><span>Precio en CLP</span><input name="priceCLP" type="number" min="0" max="100000000" step="1" value="0" required /></label>
+      <p id="service-form-error" class="feedback error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="button button-light" data-close-dialog>Cancelar</button><button class="button button-dark" type="submit">Guardar servicio</button></div>
+    </form>
+  </dialog>
+
+  <div id="confirm-dialog" class="confirm-dialog" hidden role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <div class="confirm-card"><p class="eyebrow">Confirmar acción</p><h2 id="confirm-title">¿Continuar?</h2><p id="confirm-message"></p><div class="dialog-actions"><button class="button button-light" id="confirm-cancel" type="button">Volver</button><button class="button button-accent" id="confirm-accept" type="button">Confirmar</button></div></div>
+  </div>
+
+  <footer class="footer"><span>cupox · administración</span><span>Acceso restringido</span></footer>
+</body>
+</html>
