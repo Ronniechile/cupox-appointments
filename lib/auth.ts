@@ -56,7 +56,7 @@ export const auth = betterAuth({
   baseURL,
   emailAndPassword: {
     enabled: true,
-    autoSignIn: true,
+    autoSignIn: false,
   },
   trustedOrigins: [...new Set([...(baseURL ? [baseURL] : []), ...deploymentOrigins, ...developmentOrigins, ...configuredOrigins])],
   session: {
