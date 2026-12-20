@@ -59,13 +59,25 @@
 
       <p id="global-feedback" class="feedback" role="status" aria-live="polite"></p>
 
-      <section id="businesses-panel" class="workspace businesses-panel" aria-labelledby="businesses-title">
+      <div class="admin-tabs" role="tablist" aria-label="Secciones administrativas">
+        <button class="admin-tab" id="businesses-tab" type="button" role="tab" data-admin-tab="businesses" aria-controls="businesses-panel" aria-selected="true">Negocios</button>
+        <button class="admin-tab" id="reservations-tab" type="button" role="tab" data-admin-tab="reservations" aria-controls="daily-reservations-panel" aria-selected="false" tabindex="-1">Reservas por día</button>
+      </div>
+      <section id="businesses-panel" class="workspace businesses-panel" role="tabpanel" aria-labelledby="businesses-tab">
         <div class="section-heading">
           <div><h2 id="businesses-title">Negocios</h2><p>Abre un negocio para ver sus servicios y cada servicio para consultar sus reservas.</p></div>
           <label class="search-field"><span class="sr-only">Buscar negocios</span><input id="business-search" type="search" placeholder="Buscar por negocio, correo o dirección" autocomplete="off" /></label>
         </div>
         <div class="business-list-heading"><span id="business-result-count" role="status" aria-live="polite"></span><button class="button button-accent" type="button" id="add-business-button">Agregar negocio <span aria-hidden="true">+</span></button></div>
         <div id="business-list" class="business-list" aria-live="polite" aria-busy="true"></div>
+      </section>
+      <section id="daily-reservations-panel" class="workspace daily-reservations-panel" role="tabpanel" aria-labelledby="reservations-tab" hidden>
+        <div class="section-heading daily-section-heading">
+          <div><p class="eyebrow">Agenda</p><h2 id="daily-reservations-heading">Reservas del día</h2><p>Consulta todas las reservas de Cupox para una fecha.</p></div>
+          <div class="date-picker-controls"><button class="date-step" id="previous-day" type="button" aria-label="Día anterior">Día anterior</button><label class="field date-field"><span>Elegir día</span><input id="reservation-date" type="date" /></label><button class="date-step" id="next-day" type="button" aria-label="Día siguiente">Día siguiente</button><button class="button button-light button-small" id="today-button" type="button">Hoy</button></div>
+        </div>
+        <div class="daily-list-heading"><span id="daily-reservations-count" role="status" aria-live="polite"></span></div>
+        <div id="daily-reservations-list" class="daily-reservations-list" aria-live="polite"></div>
       </section>
     </section>
   </main>
