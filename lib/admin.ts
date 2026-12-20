@@ -74,6 +74,7 @@ async function requireAdmin(request: Request) {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session?.user) return { response: error(401, "Inicia sesión para continuar.") };
   if (!allowlist.has(normalizeEmail(session.user.email))) return { response: error(403, "Esta cuenta no tiene acceso de administración.") };
+  if (!session.user.emailVerified) return { response: error(403, "Confirma tu correo para acceder a la administración.") };
   return { response: null };
 }
 

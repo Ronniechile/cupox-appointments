@@ -195,6 +195,15 @@ async function authenticate(request: Request, path: string, clientIp?: string) {
 
     const body = await readBody(request);
     if (!body || hasHoneypot(body)) return error(400, "Solicitud inválida.");
+    const adminEmails = new Set(
+      (process.env.CUPOX_ADMIN_EMAILS ?? "")
+        .split(",")
+        .map(normalizeEmail)
+        .filter(Boolean),
+    );
+    if (typeof body.email === "string" && adminEmails.has(normalizeEmail(body.email))) {
+      return error(400, "No se pudo crear la cuenta.");
+    }
     const forwardedHeaders = new Headers(request.headers);
     forwardedHeaders.delete("content-length");
     forwardedHeaders.delete("transfer-encoding");
