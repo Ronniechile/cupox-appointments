@@ -192,6 +192,14 @@
         <p class="eyebrow">Mi reserva</p>
         <h1>Revisa o cancela<br />tu <em>cupo</em>.</h1>
         <p class="lede">Ingresa el código que recibiste al reservar (por ejemplo <span class="mono">CPX-7KQ2MD</span>) y el correo que usaste.</p>
+      </div>
+      <div class="lookup-side">
+        <div id="lookup-result" class="lookup-result" aria-live="polite">
+          <div class="empty">
+            <div class="empty-stub" aria-hidden="true"></div>
+            <p>Aquí aparecerá tu boleto.</p>
+          </div>
+        </div>
         <form id="lookup-form" class="form form-tight" novalidate>
           <label class="field">
             <span>Código de reserva</span>
@@ -205,12 +213,6 @@
           <button class="btn btn-ink" type="submit">Buscar reserva</button>
         </form>
         <div id="saved" class="saved"></div>
-      </div>
-      <div id="lookup-result" class="lookup-result" aria-live="polite">
-        <div class="empty">
-          <div class="empty-stub" aria-hidden="true"></div>
-          <p>Aquí aparecerá tu boleto.</p>
-        </div>
       </div>
     </section>
   </main>
