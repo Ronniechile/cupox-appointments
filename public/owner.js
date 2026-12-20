@@ -187,11 +187,11 @@ export function createOwnerPortal({ api }) {
       form.reset();
       const authenticated = await load();
       if (authenticated) status(signup ? "Cuenta creada. Ahora registra los datos de tu negocio." : "Sesión iniciada.");
-      else if (signup) status("Cuenta creada. Inicia sesión para continuar con el registro de tu negocio.");
+      else if (signup) status("Cuenta creada. Confirma tu correo desde el enlace que te enviamos y luego inicia sesión.");
     } catch {
       error.textContent = signup
         ? "No pudimos crear la cuenta. Revisa los datos e inténtalo otra vez."
-        : "No pudimos iniciar sesión. Revisa tus datos e inténtalo otra vez.";
+        : "No pudimos iniciar sesión. Revisa tus datos; si no confirmaste el correo, busca el enlace en tu bandeja de entrada.";
     } finally {
       submit.disabled = false;
       submit.textContent = signup ? "Crear cuenta" : "Iniciar sesión";

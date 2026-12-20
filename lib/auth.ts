@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { pool } from "../db/index.js";
+import { sendResendVerificationEmail } from "./resend-email.js";
 
 function originFrom(value?: string) {
   if (!value) return null;
@@ -57,6 +58,14 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     autoSignIn: false,
+    requireEmailVerification: true,
+  },
+  emailVerification: {
+    sendVerificationEmail: async ({ user, url }) => {
+      await sendResendVerificationEmail(user.email, url);
+    },
+    sendOnSignUp: true,
+    sendOnSignIn: true,
   },
   trustedOrigins: [...new Set([...(baseURL ? [baseURL] : []), ...deploymentOrigins, ...developmentOrigins, ...configuredOrigins])],
   session: {
