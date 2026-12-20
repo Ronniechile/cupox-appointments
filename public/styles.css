@@ -61,7 +61,7 @@ em { font-style: normal; }
 }
 .brand.small { font-size: 18px; }
 .brand-mark {
-  width: 48px; height: 48px; flex: 0 0 auto; overflow: hidden; border-radius: 10px; background: #fff;
+  width: 60px; height: 60px; flex: 0 0 auto; overflow: hidden; border-radius: 12px; background: #fff;
 }
 .brand-mark img {
   display: block; width: 200%; height: 200%; max-width: none; object-fit: cover;
