@@ -87,11 +87,11 @@ function renderDailyReservations() {
   const dateLabel = new Intl.DateTimeFormat("es-CL", { dateStyle: "full" }).format(new Date(`${state.selectedDate}T12:00:00`));
   $("#daily-reservations-heading").textContent = dateLabel;
   $("#daily-reservations-count").textContent = `${appointments.length} ${appointments.length === 1 ? "reserva" : "reservas"}`;
-  list.innerHTML = appointments.length ? appointments.map((appointment) => `<article class="daily-reservation-row">
+  list.innerHTML = appointments.length ? appointments.map((appointment) => `<article class="daily-reservation-row ${appointment.status === "confirmed" ? "is-confirmed" : "is-cancelled"}">
     <div class="daily-reservation-time">${escapeHTML(appointment.time || "—")}</div>
     <div class="daily-reservation-main"><strong>${escapeHTML(appointment.customerName)}</strong><span>${escapeHTML(appointment.customerEmail)}${appointment.customerPhone ? ` · ${escapeHTML(appointment.customerPhone)}` : ""}</span></div>
     <div class="daily-reservation-business"><strong>${escapeHTML(appointment.businessName || "Negocio")}</strong><span>${escapeHTML(appointment.serviceName || "Servicio")}</span></div>
-    <span class="status-label ${appointment.status === "confirmed" ? "confirmed" : ""}">${appointment.status === "confirmed" ? "Confirmada" : "Cancelada"}</span>
+    <span class="status-label ${appointment.status === "confirmed" ? "confirmed" : "cancelled"}">${appointment.status === "confirmed" ? "Confirmada" : "Cancelada"}</span>
     <span class="reservation-code">Código ${escapeHTML(appointment.code)}</span>
     ${appointment.status === "confirmed" ? `<button class="button button-light button-small" type="button" data-cancel-appointment="${Number(appointment.id)}">Cancelar</button>` : ""}
   </article>`).join("") : '<p class="empty-state">No hay reservas para este día.</p>';
@@ -173,8 +173,8 @@ function renderBusinesses(businesses = state.snapshot?.businesses || []) {
             </div>
             <div class="reservations-panel" id="${reservationsId}" ${serviceOpen ? "" : "hidden"}>
               <div class="reservations-heading"><strong>Reservas</strong><span>${serviceAppointments.length}</span></div>
-              ${serviceAppointments.length ? serviceAppointments.map((appointment) => `<article class="reservation-row">
-                <div class="reservation-date"><strong>${escapeHTML(formatDate(appointment.date, appointment.time))}</strong><span class="status-label ${appointment.status === "confirmed" ? "confirmed" : ""}">${appointment.status === "confirmed" ? "Confirmada" : "Cancelada"}</span></div>
+              ${serviceAppointments.length ? serviceAppointments.map((appointment) => `<article class="reservation-row ${appointment.status === "confirmed" ? "is-confirmed" : "is-cancelled"}">
+                <div class="reservation-date"><strong>${escapeHTML(formatDate(appointment.date, appointment.time))}</strong><span class="status-label ${appointment.status === "confirmed" ? "confirmed" : "cancelled"}">${appointment.status === "confirmed" ? "Confirmada" : "Cancelada"}</span></div>
                 <div class="reservation-customer"><strong>${escapeHTML(appointment.customerName)}</strong><span>${escapeHTML(appointment.customerEmail)}</span></div>
                 <div class="reservation-code">Código ${escapeHTML(appointment.code)}${appointment.customerPhone ? ` · ${escapeHTML(appointment.customerPhone)}` : ""}</div>
                 ${appointment.status === "confirmed" ? `<button class="button button-light button-small" type="button" data-cancel-appointment="${Number(appointment.id)}">Cancelar reserva</button>` : ""}
