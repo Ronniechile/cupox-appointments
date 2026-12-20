@@ -1,3 +1,4 @@
+const ADMIN_THEME_STORAGE_KEY = "cupox-admin-theme";
 const $ = (selector, root = document) => root.querySelector(selector);
 const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 const currency = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
@@ -53,15 +54,24 @@ function showLogin(message = "") {
   $("#login-form [name=password]").value = "";
 }
 
-function setTheme(theme) {
+function setTheme(theme, persist = true) {
   const isDark = theme === "dark";
   document.documentElement.dataset.theme = isDark ? "dark" : "light";
   const button = $("#theme-toggle");
-  button.textContent = isDark ? "Modo normal" : "Modo oscuro";
-  button.setAttribute("aria-label", isDark ? "Cambiar a modo normal" : "Cambiar a modo oscuro");
+  button.textContent = isDark ? "Modo claro" : "Modo oscuro";
+  button.setAttribute("aria-label", isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro");
   button.setAttribute("aria-pressed", String(isDark));
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isDark ? "#211f1b" : "#f3eee5");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isDark ? "#151f2b" : "#e9eff5");
+  if (persist) {
+    try {
+      window.localStorage.setItem(ADMIN_THEME_STORAGE_KEY, isDark ? "dark" : "light");
+    } catch {
+      // Keep the selected theme for this page even if browser storage is unavailable.
+    }
+  }
 }
+
+setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light", false);
 
 $("#theme-toggle").addEventListener("click", () => {
   setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
