@@ -429,6 +429,10 @@ em { font-style: normal; }
 .owner-service-form { display: grid; gap: 14px; padding: 18px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--paper); }
 .owner-service-form.is-inactive { opacity: .72; }
 .owner-service-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.duration-control { display: flex; align-items: center; gap: 8px; }
+.duration-control input { min-width: 0; flex: 1; }
+.duration-control button { flex: none; }
+.duration-control input[readonly] { cursor: pointer; }
 .owner-service-state { align-self: end; margin: 0 0 8px; color: var(--muted); font-size: 13px; }
 .owner-service-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .owner-create-form { margin-top: 18px; padding-top: 22px; border-top: 1px dashed var(--line); }

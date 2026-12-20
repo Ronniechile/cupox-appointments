@@ -299,10 +299,13 @@
                   <span>Nombre</span>
                   <input name="name" required maxlength="80" />
                 </label>
-                <label class="field">
-                  <span>Duración (minutos)</span>
-                  <input name="durationMinutes" type="number" required min="5" max="480" step="5" value="30" />
-                </label>
+                <div class="field">
+                  <label for="owner-service-create-duration">Duración (minutos)</label>
+                  <div class="duration-control">
+                    <input id="owner-service-create-duration" name="durationMinutes" type="number" required min="5" max="480" step="5" value="30" readonly data-premium-duration="true" />
+                    <button class="btn btn-ghost btn-small" type="button" data-premium-duration="true">Solo Premium</button>
+                  </div>
+                </div>
                 <label class="field field-wide">
                   <span>Descripción</span>
                   <textarea name="description" rows="2" maxlength="500"></textarea>
