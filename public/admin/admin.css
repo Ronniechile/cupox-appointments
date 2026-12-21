@@ -124,7 +124,10 @@ textarea { resize: vertical; }
 .business-subtitle, .business-owner { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .business-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: end; gap: 7px; }
 .badge { padding: 4px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font-size: 11px; font-weight: 700; white-space: nowrap; }
-.badge.is-inactive { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+.badge.is-active { background: #dcfce7; color: #15803d; border-color: #86efac; }
+.badge.is-inactive { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+.business-toggle .disclosure-label { border-color: #2563eb; background: #dbeafe; color: #1d4ed8; }
+.business-toggle:hover .disclosure-label { border-color: #1d4ed8; background: #2563eb; color: #fff; }
 .card-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 7px; }
 .button-small { min-height: 34px; padding: 7px 10px; font-size: 12px; }
 .business-content { margin-top: 16px; padding-top: 15px; border-top: 1px solid var(--line); }

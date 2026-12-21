@@ -131,11 +131,19 @@ function renderCategories() {
       <button class="button button-light button-small" type="button" data-category-delete ${category.businessCount > 0 ? "disabled title=\"Tiene negocios asociados\"" : ""}>Eliminar</button>
     </div>`).join("")
     : '<p class="empty-state">Aún no hay tipos de negocio.</p>';
-  const select = $("#business-form [name=sector]");
-  const current = select.value;
-  select.innerHTML = categories.map((category) => `<option value="${escapeHTML(category.id)}" class="${category.active ? "option-active" : "option-inactive"}">${escapeHTML(category.name)} — ${category.active ? "Activo" : "Inactivo"}</option>`).join("");
-  if (current) select.value = current;
+  fillSectorSelect($("#business-form [name=sector]").value);
   renderCategorySuggestions();
+}
+
+function fillSectorSelect(selected = "") {
+  const select = $("#business-form [name=sector]");
+  const categories = state.snapshot?.categories || [];
+  const options = categories.map((category) => `<option value="${escapeHTML(category.id)}" class="${category.active ? "option-active" : "option-inactive"}">${escapeHTML(category.name)} — ${category.active ? "Activo" : "Inactivo"}</option>`);
+  if (selected && !categories.some((category) => category.id === selected)) {
+    options.unshift(`<option value="${escapeHTML(selected)}" class="option-inactive">${escapeHTML(selected)} — Inactivo</option>`);
+  }
+  select.innerHTML = options.join("");
+  if (selected) select.value = selected;
 }
 
 function renderCategorySuggestions() {
@@ -196,7 +204,7 @@ function renderBusinesses(businesses = state.snapshot?.businesses || []) {
           <span class="disclosure-label">${businessOpen ? "Ocultar detalles" : "Ver detalles"}</span>
         </button>
         <div class="business-actions">
-          <span class="badge ${business.status === "inactive" ? "is-inactive" : ""}">${business.status === "active" ? "Activo" : "Inactivo"}</span>
+          <span class="badge ${business.status === "active" ? "is-active" : "is-inactive"}">${business.status === "active" ? "Activo" : "Inactivo"}</span>
           <button class="button button-light button-small" type="button" data-edit-business="${escapeHTML(businessId)}">Editar</button>
           <button class="button button-light button-small" type="button" data-toggle-business="${escapeHTML(businessId)}" data-next-status="${business.status === "active" ? "inactive" : "active"}">${business.status === "active" ? "Desactivar" : "Activar"}</button>
         </div>
@@ -269,6 +277,7 @@ function openBusinessDialog(business = null) {
   const dialog = $("#business-dialog");
   const form = $("#business-form");
   form.reset();
+  fillSectorSelect(business?.sector ?? "");
   $("#business-dialog-title").textContent = business ? "Editar negocio" : "Agregar negocio";
   $("#business-submit").textContent = business ? "Guardar cambios" : "Crear negocio";
   $("#business-form-error").textContent = "";
