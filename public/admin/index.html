@@ -92,9 +92,10 @@
       <section id="categories-panel" class="workspace categories-panel" role="tabpanel" aria-labelledby="categories-tab" hidden>
         <div class="section-heading"><div><h2>Tipos de negocio</h2><p>Define los tipos que aparecen en el buscador y al registrar un negocio. Un tipo en uso no se puede eliminar; desactívalo para ocultarlo.</p></div></div>
         <form id="category-form" class="category-form">
-          <label class="field"><span>Nuevo tipo de negocio</span><input name="name" required minlength="2" maxlength="40" placeholder="Ej. Veterinaria" autocomplete="off" /></label>
+          <label class="field"><span>Nuevo tipo de negocio</span><input name="name" id="category-name-input" required minlength="2" maxlength="40" placeholder="Ej. Veterinaria" autocomplete="off" aria-controls="category-suggestions" /></label>
           <button class="button button-accent" type="submit" id="category-submit">Agregar tipo</button>
         </form>
+        <div id="category-suggestions" class="category-suggestions" aria-live="polite" hidden></div>
         <p id="category-feedback" class="feedback" role="status" aria-live="polite"></p>
         <div id="category-list" class="category-list"></div>
       </section>
@@ -110,7 +111,7 @@
       <label class="field"><span>Dirección</span><input name="address" maxlength="180" /></label>
       <label class="field"><span>Zona horaria</span><input name="timezone" value="America/Santiago" required /></label>
       <label class="field"><span>Plan</span><select name="plan"><option value="free">Gratis</option><option value="premium">Premium</option></select></label>
-      <label class="field"><span>Estado</span><select name="status"><option value="active">Activo</option><option value="inactive">Inactivo</option></select></label>
+      <label class="field"><span>Estado</span><select name="status"><option value="active" class="option-active">Activo</option><option value="inactive" class="option-inactive">Inactivo</option></select></label>
       <label class="field"><span>Correo de cuenta propietaria <small>(opcional)</small></span><input name="ownerEmail" type="email" maxlength="120" placeholder="Debe tener una cuenta Cupox" /></label>
       <p id="business-form-error" class="feedback error" role="alert"></p>
       <div class="dialog-actions"><button type="button" class="button button-light" data-close-dialog>Cancelar</button><button class="button button-dark" type="submit" id="business-submit">Guardar negocio</button></div>

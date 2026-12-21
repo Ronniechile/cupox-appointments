@@ -124,7 +124,8 @@ function renderCategories() {
   $("#category-list").innerHTML = categories.length
     ? categories.map((category) => `<div class="category-row" data-category-id="${escapeHTML(category.id)}">
       <label class="field category-name"><span class="sr-only">Nombre del tipo</span><input value="${escapeHTML(category.name)}" maxlength="40" minlength="2" data-category-name aria-label="Nombre del tipo ${escapeHTML(category.name)}" /></label>
-      <span class="category-meta">${category.businessCount} ${category.businessCount === 1 ? "negocio" : "negocios"} · ${category.active ? "Visible" : "Oculto"}</span>
+      <span class="category-meta">${category.businessCount} ${category.businessCount === 1 ? "negocio" : "negocios"}</span>
+      <span class="status-badge ${category.active ? "is-active" : "is-inactive"}">${category.active ? "Activo" : "Inactivo"}</span>
       <button class="button button-light button-small" type="button" data-category-save>Guardar nombre</button>
       <button class="button button-light button-small" type="button" data-category-toggle>${category.active ? "Desactivar" : "Activar"}</button>
       <button class="button button-light button-small" type="button" data-category-delete ${category.businessCount > 0 ? "disabled title=\"Tiene negocios asociados\"" : ""}>Eliminar</button>
@@ -132,9 +133,27 @@ function renderCategories() {
     : '<p class="empty-state">Aún no hay tipos de negocio.</p>';
   const select = $("#business-form [name=sector]");
   const current = select.value;
-  select.innerHTML = categories.map((category) => `<option value="${escapeHTML(category.id)}">${escapeHTML(category.name)}${category.active ? "" : " (oculto)"}</option>`).join("");
+  select.innerHTML = categories.map((category) => `<option value="${escapeHTML(category.id)}" class="${category.active ? "option-active" : "option-inactive"}">${escapeHTML(category.name)} — ${category.active ? "Activo" : "Inactivo"}</option>`).join("");
   if (current) select.value = current;
+  renderCategorySuggestions();
 }
+
+function renderCategorySuggestions() {
+  const box = $("#category-suggestions");
+  const term = normalizeText($("#category-name-input").value);
+  const matches = term.length < 1 ? [] : (state.snapshot?.categories || []).filter((category) => normalizeText(category.name).includes(term));
+  box.hidden = term.length < 1;
+  if (term.length < 1) return;
+  box.innerHTML = matches.length
+    ? `<p class="suggestions-title">Tipos existentes parecidos</p>${matches.map((category) => `<div class="suggestion-row"><span>${escapeHTML(category.name)}</span><span class="status-badge ${category.active ? "is-active" : "is-inactive"}">${category.active ? "Activo" : "Inactivo"}</span></div>`).join("")}`
+    : '<p class="suggestions-title">No existe un tipo parecido: puedes agregarlo.</p>';
+}
+
+function normalizeText(value) {
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
+
+$("#category-name-input").addEventListener("input", renderCategorySuggestions);
 
 function renderBusinesses(businesses = state.snapshot?.businesses || []) {
   const list = $("#business-list");
@@ -398,6 +417,7 @@ $("#category-form").addEventListener("submit", async (event) => {
     await api("/api/admin/categories", { method: "POST", body: JSON.stringify({ name: String(form.elements.name.value).trim() }) });
     form.reset();
     await loadDashboard();
+    renderCategorySuggestions();
     setFeedback($("#category-feedback"), "Tipo de negocio agregado.");
   } catch (error) {
     setFeedback($("#category-feedback"), error.message, true);
