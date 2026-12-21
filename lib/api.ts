@@ -33,7 +33,7 @@ import {
   toAppointment,
 } from "./appointments.js";
 import { isSlotBookable, isValidDate, nowIn, slotsFor, toHHMM, toMinutes } from "./schedule.js";
-import { enforceRateLimit, verifyTurnstile } from "./security.js";
+import { clientIpFromRequest, enforceRateLimit, verifyTurnstile } from "./security.js";
 import { adminApi } from "./admin.js";
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -694,7 +694,7 @@ async function dispatch(request: Request, clientIp?: string) {
   const appointmentMatch = path.match(/^\/api\/appointments\/([^/]+)(\/cancel)?$/);
   if (appointmentMatch) return appointmentApi(request, appointmentMatch[1], Boolean(appointmentMatch[2]));
   if (path === "/api/businesses" || path.startsWith("/api/businesses/")) return ownerApi(request, path);
-  if (path === "/api/auth" || path.startsWith("/api/auth/")) return authenticate(request, path, clientIp);
+  if (path === "/api/auth" || path.startsWith("/api/auth/")) return authenticate(request, path, clientIp ?? clientIpFromRequest(request));
   return error(404, "Ruta no encontrada.");
 }
 
