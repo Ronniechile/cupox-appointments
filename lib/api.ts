@@ -16,10 +16,9 @@ import {
   BOOKING_WINDOW_DAYS,
   findBusiness,
   findService,
+  findCategory,
   getPublicBusinesses,
-  SECTOR_LABELS,
   type Business,
-  type Sector,
 } from "./catalog.js";
 import {
   error,
@@ -39,7 +38,6 @@ import { adminApi } from "./admin.js";
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 const NO_STORE = { "cache-control": "no-store" };
-const sectorIds = Object.keys(SECTOR_LABELS) as Sector[];
 
 async function readBody(request: Request): Promise<Record<string, unknown> | null> {
   const contentLength = Number(request.headers.get("content-length") ?? 0);
@@ -292,17 +290,18 @@ function makeBusinessId(name: string) {
   return `${slug || "negocio"}-${randomUUID().slice(0, 8)}`;
 }
 
-function validBusinessFields(body: Record<string, unknown>) {
+async function validBusinessFields(body: Record<string, unknown>, currentSector?: string) {
   const name = text(body.name);
-  const sector = text(body.sector) as Sector;
+  const sector = text(body.sector);
+  const category = await findCategory(sector, sector !== currentSector);
   const tagline = text(body.tagline);
   const address = text(body.address);
   const errors: Record<string, string> = {};
   if (name.length < 2 || name.length > 80) errors.name = "El nombre debe tener entre 2 y 80 caracteres.";
-  if (!sectorIds.includes(sector)) errors.sector = "Elige un rubro válido.";
+  if (!category) errors.sector = "Elige un tipo de negocio válido.";
   if (tagline.length > 120) errors.tagline = "La descripción debe tener máximo 120 caracteres.";
   if (address.length > 180) errors.address = "La dirección debe tener máximo 180 caracteres.";
-  return { name, sector, tagline, address, errors };
+  return { name, sector, sectorLabel: category?.name ?? "", tagline, address, errors };
 }
 
 function validServiceFields(body: Record<string, unknown>, partial = false) {
@@ -345,7 +344,7 @@ async function ownerApi(request: Request, path: string) {
     if (limited) return limited;
     const body = await readBody(request);
     if (!body || hasHoneypot(body)) return error(400, "Solicitud inválida.");
-    const fields = validBusinessFields(body);
+    const fields = await validBusinessFields(body);
     if (!fields) return Response.json({ error: "Revisa los datos del negocio." }, { status: 422 });
     if (fields.errors.name || fields.errors.sector || fields.errors.tagline || fields.errors.address) {
       return Response.json({ error: "Revisa los datos del negocio.", fieldErrors: fields.errors }, { status: 422 });
@@ -361,7 +360,7 @@ async function ownerApi(request: Request, path: string) {
           ownerUserId: userId,
           name: fields.name,
           sector: fields.sector,
-          sectorLabel: SECTOR_LABELS[fields.sector],
+          sectorLabel: fields.sectorLabel,
           tagline: fields.tagline,
           address: fields.address,
           timezone: "America/Santiago",
@@ -407,7 +406,9 @@ async function ownerApi(request: Request, path: string) {
   if (path === "/api/businesses/me" && request.method === "PUT") {
     const body = await readBody(request);
     if (!body) return error(400, "Solicitud inválida.");
-    const fields = validBusinessFields(body);
+    const owned = await getOwnedBusiness(userId);
+    if (!owned) return error(404, "Primero registra tu negocio.");
+    const fields = await validBusinessFields(body, owned.row.sector);
     if (!fields) return error(422, "Revisa los datos del negocio.");
     if (Object.keys(fields.errors).length) {
       return Response.json({ error: "Revisa los datos del negocio.", fieldErrors: fields.errors }, { status: 422 });
@@ -417,7 +418,7 @@ async function ownerApi(request: Request, path: string) {
       .set({
         name: fields.name,
         sector: fields.sector,
-        sectorLabel: SECTOR_LABELS[fields.sector],
+        sectorLabel: fields.sectorLabel,
         tagline: fields.tagline,
         address: fields.address,
         updatedAt: new Date(),

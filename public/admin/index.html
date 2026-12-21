@@ -71,6 +71,7 @@
       <div class="admin-tabs" role="tablist" aria-label="Secciones administrativas">
         <button class="admin-tab" id="businesses-tab" type="button" role="tab" data-admin-tab="businesses" aria-controls="businesses-panel" aria-selected="true">Negocios</button>
         <button class="admin-tab" id="reservations-tab" type="button" role="tab" data-admin-tab="reservations" aria-controls="daily-reservations-panel" aria-selected="false" tabindex="-1">Reservas por día</button>
+        <button class="admin-tab" id="categories-tab" type="button" role="tab" data-admin-tab="categories" aria-controls="categories-panel" aria-selected="false" tabindex="-1">Tipos de negocio</button>
       </div>
       <section id="businesses-panel" class="workspace businesses-panel" role="tabpanel" aria-labelledby="businesses-tab">
         <div class="section-heading">
@@ -88,6 +89,15 @@
         <div class="daily-list-heading"><span id="daily-reservations-count" role="status" aria-live="polite"></span></div>
         <div id="daily-reservations-list" class="daily-reservations-list" aria-live="polite"></div>
       </section>
+      <section id="categories-panel" class="workspace categories-panel" role="tabpanel" aria-labelledby="categories-tab" hidden>
+        <div class="section-heading"><div><h2>Tipos de negocio</h2><p>Define los tipos que aparecen en el buscador y al registrar un negocio. Un tipo en uso no se puede eliminar; desactívalo para ocultarlo.</p></div></div>
+        <form id="category-form" class="category-form">
+          <label class="field"><span>Nuevo tipo de negocio</span><input name="name" required minlength="2" maxlength="40" placeholder="Ej. Veterinaria" autocomplete="off" /></label>
+          <button class="button button-accent" type="submit" id="category-submit">Agregar tipo</button>
+        </form>
+        <p id="category-feedback" class="feedback" role="status" aria-live="polite"></p>
+        <div id="category-list" class="category-list"></div>
+      </section>
     </section>
   </main>
 
@@ -95,7 +105,7 @@
     <form id="business-form" class="dialog-form">
       <div class="dialog-heading"><div><p class="eyebrow">Negocio</p><h2 id="business-dialog-title">Agregar negocio</h2></div><button type="button" class="icon-button" data-close-dialog aria-label="Cerrar">×</button></div>
       <label class="field"><span>Nombre</span><input name="name" required minlength="2" maxlength="80" /></label>
-      <label class="field"><span>Rubro</span><select name="sector" required><option value="belleza">Centro de belleza</option><option value="automotriz">Automotriz</option><option value="salud">Centro médico</option></select></label>
+      <label class="field"><span>Tipo de negocio</span><select name="sector" required></select></label>
       <label class="field"><span>Descripción breve</span><input name="tagline" maxlength="120" /></label>
       <label class="field"><span>Dirección</span><input name="address" maxlength="180" /></label>
       <label class="field"><span>Zona horaria</span><input name="timezone" value="America/Santiago" required /></label>

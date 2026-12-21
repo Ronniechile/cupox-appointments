@@ -62,6 +62,21 @@ export const verification = pgTable("verification", {
   updatedAt: timestamp("updatedAt").defaultNow(),
 });
 
+export const businessCategories = pgTable(
+  "business_categories",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    position: integer("position").notNull().default(0),
+    active: boolean("active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("business_categories_name_lower_idx").on(sql`lower(${table.name})`)],
+);
+
+export type CategoryRow = typeof businessCategories.$inferSelect;
+
 export const businesses = pgTable(
   "businesses",
   {

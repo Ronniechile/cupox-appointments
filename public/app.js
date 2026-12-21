@@ -29,11 +29,11 @@ const ICONS = {
   salud:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v5a5 5 0 0 0 10 0V3"/><path d="M11 13v2a5 5 0 0 0 10 0v-2"/><circle cx="21" cy="11" r="2"/></svg>',
 };
-const SECTORS = [
+const GENERIC_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 4.5 4h15L21 9.5"/><path d="M4 9.5V20h16V9.5"/><path d="M9 20v-6h6v6"/></svg>';
+const sectorOptions = () => [
   { id: "todos", label: "Todos" },
-  { id: "belleza", label: "Belleza" },
-  { id: "automotriz", label: "Automotriz" },
-  { id: "salud", label: "Salud" },
+  ...(state.catalog?.categories || []).map((category) => ({ id: category.id, label: category.name })),
 ];
 
 const state = {
@@ -159,9 +159,17 @@ function renderSummary(code) {
 
 /* Paso 1: negocios */
 function renderSectorFilter() {
-  $("#sector-filter").innerHTML = SECTORS.map(
+  $("#sector-filter").innerHTML = sectorOptions().map(
     (s) => `<button type="button" class="chip" data-sector="${s.id}" aria-pressed="${s.id === state.sector}">${s.label}</button>`,
   ).join("");
+}
+
+function renderOwnerCategories() {
+  const select = $("#owner-business-form [name=sector]");
+  if (!select) return;
+  select.innerHTML = [`<option value="">Elige un tipo de negocio</option>`]
+    .concat(state.catalog.categories.map((category) => `<option value="${esc(category.id)}">${esc(category.name)}</option>`))
+    .join("");
 }
 
 function renderBusinesses() {
@@ -171,7 +179,7 @@ function renderBusinesses() {
         .map(
           (b) => `
       <button type="button" class="biz" data-business="${b.id}" data-sector="${b.sector}">
-        <span class="biz-icon">${ICONS[b.sector] || ""}</span>
+        <span class="biz-icon">${ICONS[b.sector] || GENERIC_ICON}</span>
         <span>
           <span class="tag">${esc(b.sectorLabel)}</span>
           <h3>${esc(b.name)}</h3>
@@ -596,6 +604,9 @@ async function init() {
   goStep(1, { scroll: false });
   try {
     state.catalog = await api("/api/catalog");
+    state.catalog.categories ||= [];
+    renderSectorFilter();
+    renderOwnerCategories();
     renderBusinesses();
     const linkedBusinessId = new URLSearchParams(window.location.search).get("negocio");
     const linkedBusiness = state.catalog.businesses.find((business) => business.id === linkedBusinessId);
