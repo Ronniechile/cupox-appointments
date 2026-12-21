@@ -38,7 +38,7 @@ a { color: inherit; }
 .theme-toggle { min-height: 40px; padding: 8px 13px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--ink); cursor: pointer; font-size: 13px; font-weight: 700; }
 .theme-toggle:hover { border-color: var(--accent); }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font: 800 23px/1 var(--display); letter-spacing: -.04em; }
-.brand-mark { width: 34px; height: 34px; flex: 0 0 auto; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.brand-mark { width: 52px; height: 52px; flex: 0 0 auto; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .brand-mark img { display: block; width: 200%; height: 200%; max-width: none; object-fit: cover; transform: translate(-25%, -12%); }
 .brand-divider { margin-left: 10px; color: var(--muted); font-weight: 400; }
 .brand-section { color: var(--muted); font: 600 14px/1 var(--body); letter-spacing: 0; }
@@ -185,7 +185,7 @@ textarea { resize: vertical; }
   .topbar-actions { margin-left: auto; gap: 8px; }
   .theme-toggle { min-height: 36px; padding: 7px 9px; font-size: 11px; }
   .brand { gap: 7px; font-size: 20px; }
-  .brand-mark { width: 30px; height: 30px; }
+  .brand-mark { width: 46px; height: 46px; }
   .brand-section { font-size: 12px; }
   .site-link { font-size: 12px; }
   .main-shell { width: min(100% - 28px, 600px); padding-top: 32px; }
