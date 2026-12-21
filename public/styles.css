@@ -165,9 +165,14 @@ em { font-style: normal; }
 .step-head h2 { font-size: clamp(28px, 3.4vw, 42px); font-weight: 600; flex-basis: 100%; }
 .step-head .back + h2 { margin-top: -4px; }
 .back {
-  border: 0; background: none; padding: 0; cursor: pointer; color: var(--muted); font: 600 14px var(--body);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 10px 16px; border: 1.5px solid var(--accent-ink); border-radius: 999px;
+  background: var(--accent); color: #fff7f2; cursor: pointer;
+  font: 700 15px/1.2 var(--body); box-shadow: 0 3px 0 var(--accent-ink);
+  transition: transform .15s ease, background .2s, box-shadow .2s;
 }
-.back:hover { color: var(--accent-ink); }
+.back:hover { background: var(--accent-ink); color: #fff7f2; transform: translateY(-1px); box-shadow: 0 4px 0 var(--ink); }
+.back:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--ink); }
 .step[data-step="1"] .step-head h2 { flex-basis: auto; }
 
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
