@@ -2,7 +2,7 @@ const ADMIN_THEME_STORAGE_KEY = "cupox-admin-theme";
 const $ = (selector, root = document) => root.querySelector(selector);
 const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 const currency = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
-const sectorNames = { belleza: "Belleza", automotriz: "Automotriz", salud: "Salud" };
+const sectorName = (id) => (state.snapshot?.categories || []).find((category) => category.id === id)?.name;
 const localISODate = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 const state = { snapshot: null, email: "", editingBusinessId: null, serviceBusinessId: null, editingServiceId: null, pendingConfirm: null, businessSearch: "", expandedBusinesses: new Set(), expandedServices: new Set(), activeTab: "businesses", selectedDate: localISODate() };
 
@@ -116,6 +116,24 @@ function setActiveTab(tab) {
   });
   $("#businesses-panel").hidden = tab !== "businesses";
   $("#daily-reservations-panel").hidden = tab !== "reservations";
+  $("#categories-panel").hidden = tab !== "categories";
+}
+
+function renderCategories() {
+  const categories = state.snapshot?.categories || [];
+  $("#category-list").innerHTML = categories.length
+    ? categories.map((category) => `<div class="category-row" data-category-id="${escapeHTML(category.id)}">
+      <label class="field category-name"><span class="sr-only">Nombre del tipo</span><input value="${escapeHTML(category.name)}" maxlength="40" minlength="2" data-category-name aria-label="Nombre del tipo ${escapeHTML(category.name)}" /></label>
+      <span class="category-meta">${category.businessCount} ${category.businessCount === 1 ? "negocio" : "negocios"} · ${category.active ? "Visible" : "Oculto"}</span>
+      <button class="button button-light button-small" type="button" data-category-save>Guardar nombre</button>
+      <button class="button button-light button-small" type="button" data-category-toggle>${category.active ? "Desactivar" : "Activar"}</button>
+      <button class="button button-light button-small" type="button" data-category-delete ${category.businessCount > 0 ? "disabled title=\"Tiene negocios asociados\"" : ""}>Eliminar</button>
+    </div>`).join("")
+    : '<p class="empty-state">Aún no hay tipos de negocio.</p>';
+  const select = $("#business-form [name=sector]");
+  const current = select.value;
+  select.innerHTML = categories.map((category) => `<option value="${escapeHTML(category.id)}">${escapeHTML(category.name)}${category.active ? "" : " (oculto)"}</option>`).join("");
+  if (current) select.value = current;
 }
 
 function renderBusinesses(businesses = state.snapshot?.businesses || []) {
@@ -129,7 +147,7 @@ function renderBusinesses(businesses = state.snapshot?.businesses || []) {
       business.address,
       business.tagline,
       business.sectorLabel,
-      sectorNames[business.sector],
+      sectorName(business.sector),
       business.plan,
       business.status,
     ].join(" "));
@@ -155,7 +173,7 @@ function renderBusinesses(businesses = state.snapshot?.businesses || []) {
     return `<article class="business-card" data-business-card="${escapeHTML(businessId)}">
       <div class="business-card-head">
         <button class="business-toggle" type="button" data-toggle-business-details="${escapeHTML(businessId)}" aria-expanded="${businessOpen}" aria-controls="business-content-${businessIndex}">
-          <span class="business-toggle-copy"><strong class="business-name">${escapeHTML(business.name)}</strong><span class="business-subtitle">${escapeHTML(sectorNames[business.sector] || business.sectorLabel || business.sector)} · ${escapeHTML(business.address || "Sin dirección")}</span><span class="business-owner">${escapeHTML(business.ownerEmail || "Sin cuenta propietaria vinculada")}</span></span>
+          <span class="business-toggle-copy"><strong class="business-name">${escapeHTML(business.name)}</strong><span class="business-subtitle">${escapeHTML(sectorName(business.sector) || business.sectorLabel || business.sector)} · ${escapeHTML(business.address || "Sin dirección")}</span><span class="business-owner">${escapeHTML(business.ownerEmail || "Sin cuenta propietaria vinculada")}</span></span>
           <span class="disclosure-label">${businessOpen ? "Ocultar detalles" : "Ver detalles"}</span>
         </button>
         <div class="business-actions">
@@ -208,6 +226,7 @@ async function loadDashboard() {
     $("#dashboard-view").hidden = false;
     $("#admin-email").textContent = state.email;
     renderBusinesses(snapshot.businesses || []);
+    renderCategories();
     renderDailyReservations();
     setFeedback($("#global-feedback"), "Datos actualizados.");
     return true;
@@ -369,6 +388,58 @@ $("#today-button").addEventListener("click", () => {
 });
 
 $("#add-business-button").addEventListener("click", () => openBusinessDialog());
+
+$("#category-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = $("#category-submit");
+  setBusy(button, true, "Agregando…");
+  try {
+    await api("/api/admin/categories", { method: "POST", body: JSON.stringify({ name: String(form.elements.name.value).trim() }) });
+    form.reset();
+    await loadDashboard();
+    setFeedback($("#category-feedback"), "Tipo de negocio agregado.");
+  } catch (error) {
+    setFeedback($("#category-feedback"), error.message, true);
+  } finally {
+    setBusy(button, false);
+  }
+});
+
+$("#category-list").addEventListener("click", async (event) => {
+  const target = event.target instanceof Element ? event.target : null;
+  const row = target?.closest("[data-category-id]");
+  if (!target || !row) return;
+  const id = row.dataset.categoryId;
+  const category = state.snapshot?.categories.find((item) => item.id === id);
+  if (!category) return;
+  const url = `/api/admin/categories/${encodeURIComponent(id)}`;
+  const feedback = $("#category-feedback");
+  try {
+    if (target.closest("[data-category-save]")) {
+      await api(url, { method: "PATCH", body: JSON.stringify({ name: String(row.querySelector("[data-category-name]").value).trim() }) });
+      await loadDashboard();
+      setFeedback(feedback, "Nombre actualizado.");
+    } else if (target.closest("[data-category-toggle]")) {
+      await api(url, { method: "PATCH", body: JSON.stringify({ active: !category.active }) });
+      await loadDashboard();
+      setFeedback(feedback, category.active ? "Tipo desactivado." : "Tipo activado.");
+    } else if (target.closest("[data-category-delete]")) {
+      openConfirm({
+        title: "Eliminar tipo de negocio",
+        message: `¿Eliminar "${category.name}"? Esta acción no se puede deshacer.`,
+        buttonText: "Eliminar",
+        action: async () => {
+          await api(url, { method: "DELETE" });
+          await loadDashboard();
+          setFeedback(feedback, "Tipo eliminado.");
+        },
+      });
+    }
+  } catch (error) {
+    setFeedback(feedback, error.message, true);
+  }
+});
 
 $("#business-form").addEventListener("submit", async (event) => {
   event.preventDefault();

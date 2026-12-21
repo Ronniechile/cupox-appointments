@@ -4,6 +4,7 @@ import { db } from "../db/index.js";
 import {
   appointments,
   appointmentSlots,
+  businessCategories,
   businesses,
   services,
   SLOT_GRANULE_MINUTES,
@@ -13,13 +14,12 @@ import {
   type ServiceRow,
 } from "../db/schema.js";
 import { auth } from "./auth.js";
-import { findBusiness, findService, SECTOR_LABELS, type Business, type Sector } from "./catalog.js";
+import { findBusiness, findCategory, findService, listCategories, type Business } from "./catalog.js";
 import { error, isEmail, isUniqueViolation, newCode, normalizeEmail } from "./appointments.js";
 import { isSlotBookable, isValidDate, toHHMM, toMinutes } from "./schedule.js";
 
 const NO_STORE = { "cache-control": "no-store" };
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-const sectors = Object.keys(SECTOR_LABELS) as Sector[];
 const plans = new Set(["free", "premium"]);
 const statuses = new Set(["active", "inactive"]);
 
@@ -86,7 +86,7 @@ function decodeId(value: string) {
   }
 }
 
-function validateBusiness(body: Record<string, unknown>, partial: boolean) {
+async function validateBusiness(body: Record<string, unknown>, partial: boolean, currentSector?: string) {
   const allowed = new Set(["name", "sector", "tagline", "address", "timezone", "plan", "status", "ownerEmail"]);
   const values: BusinessFields = {};
   const errors: Record<string, string> = {};
@@ -98,11 +98,12 @@ function validateBusiness(body: Record<string, unknown>, partial: boolean) {
     else values.name = name;
   }
   if (!partial || Object.hasOwn(body, "sector")) {
-    const sector = text(body.sector) as Sector;
-    if (!sectors.includes(sector)) errors.sector = "Elige un rubro válido.";
+    const sector = text(body.sector);
+    const category = await findCategory(sector, sector !== currentSector);
+    if (!category) errors.sector = "Elige un tipo de negocio válido.";
     else {
-      values.sector = sector;
-      values.sectorLabel = SECTOR_LABELS[sector];
+      values.sector = category.id;
+      values.sectorLabel = category.name;
     }
   }
   if (!partial || Object.hasOwn(body, "tagline")) {
@@ -167,7 +168,7 @@ function businessIdFromName(name: string) {
 }
 
 async function adminSnapshot() {
-  const [businessRows, serviceRows, appointmentRows, businessTotals, premiumTotals, appointmentTotals] = await Promise.all([
+  const [businessRows, serviceRows, appointmentRows, businessTotals, premiumTotals, appointmentTotals, categoryRows, categoryUsage] = await Promise.all([
     db
       .select({
         id: businesses.id,
@@ -217,7 +218,10 @@ async function adminSnapshot() {
     db.select({ count: sql<number>`count(*)::int` }).from(businesses),
     db.select({ count: sql<number>`count(*)::int` }).from(businesses).where(eq(businesses.plan, "premium")),
     db.select({ count: sql<number>`count(*)::int` }).from(appointments),
+    listCategories(true),
+    db.select({ sector: businesses.sector, count: sql<number>`count(*)::int` }).from(businesses).groupBy(businesses.sector),
   ]);
+  const usage = new Map(categoryUsage.map((row) => [row.sector, Number(row.count)]));
 
   const servicesByBusiness = new Map<string, ServiceRow[]>();
   for (const service of serviceRows) {
@@ -228,6 +232,12 @@ async function adminSnapshot() {
 
   return Response.json(
     {
+      categories: categoryRows.map((category) => ({
+        id: category.id,
+        name: category.name,
+        active: category.active,
+        businessCount: usage.get(category.id) ?? 0,
+      })),
       businesses: businessRows.map((business) => ({
         ...business,
         services: servicesByBusiness.get(business.id) ?? [],
@@ -251,7 +261,7 @@ async function businessesApi(request: Request, path: string) {
   if (path === "/api/admin/businesses" && request.method === "POST") {
     const body = await readBody(request);
     if (!body) return error(400, "Solicitud inválida.");
-    const parsed = validateBusiness(body, false);
+    const parsed = await validateBusiness(body, false);
     if (Object.keys(parsed.errors).length) return Response.json({ error: "Revisa los datos del negocio.", fieldErrors: parsed.errors }, { status: 422 });
     const owner = await resolveOwner(parsed.ownerEmail);
     if ("error" in owner) return owner.error;
@@ -262,8 +272,8 @@ async function businessesApi(request: Request, path: string) {
           id: businessIdFromName(parsed.values.name ?? "Negocio"),
           ownerUserId: owner.userId,
           name: parsed.values.name ?? "",
-          sector: parsed.values.sector ?? "belleza",
-          sectorLabel: parsed.values.sectorLabel ?? SECTOR_LABELS.belleza,
+          sector: parsed.values.sector ?? "",
+          sectorLabel: parsed.values.sectorLabel ?? "",
           tagline: parsed.values.tagline ?? "",
           address: parsed.values.address ?? "",
           timezone: parsed.values.timezone ?? "America/Santiago",
@@ -287,7 +297,9 @@ async function businessesApi(request: Request, path: string) {
   if (request.method === "PATCH") {
     const body = await readBody(request);
     if (!body) return error(400, "Solicitud inválida.");
-    const parsed = validateBusiness(body, true);
+    const [current] = await db.select({ sector: businesses.sector }).from(businesses).where(eq(businesses.id, id)).limit(1);
+    if (!current) return error(404, "Negocio no encontrado.");
+    const parsed = await validateBusiness(body, true, current.sector);
     if (Object.keys(parsed.errors).length) return Response.json({ error: "Revisa los datos del negocio.", fieldErrors: parsed.errors }, { status: 422 });
     if (!Object.keys(parsed.values).length && parsed.ownerEmail === undefined) return error(400, "No hay cambios para guardar.");
     const owner = await resolveOwner(parsed.ownerEmail);
@@ -315,6 +327,95 @@ async function businessesApi(request: Request, path: string) {
       return true;
     });
     if (!deleted) return error(404, "Negocio no encontrado.");
+    return Response.json({ deleted: true }, { headers: NO_STORE });
+  }
+
+  return error(405, "Método no permitido.");
+}
+
+function categoryIdFromName(name: string) {
+  const slug = name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 40);
+  return `${slug || "tipo"}-${randomUUID().slice(0, 6)}`;
+}
+
+function validateCategory(body: Record<string, unknown>, partial: boolean) {
+  const allowed = new Set(["name", "active"]);
+  const values: { name?: string; active?: boolean } = {};
+  const errors: Record<string, string> = {};
+  if (Object.keys(body).some((key) => !allowed.has(key))) errors.form = "Hay campos no permitidos.";
+  if (!partial || Object.hasOwn(body, "name")) {
+    const name = text(body.name).replace(/\s+/g, " ");
+    if (name.length < 2 || name.length > 40) errors.name = "El nombre debe tener entre 2 y 40 caracteres.";
+    else values.name = name;
+  }
+  if (Object.hasOwn(body, "active")) {
+    if (typeof body.active !== "boolean") errors.active = "Estado inválido.";
+    else values.active = body.active;
+  }
+  return { values, errors };
+}
+
+async function categoriesApi(request: Request, path: string) {
+  if (path === "/api/admin/categories" && request.method === "POST") {
+    const body = await readBody(request);
+    if (!body) return error(400, "Solicitud inválida.");
+    const parsed = validateCategory(body, false);
+    if (Object.keys(parsed.errors).length) return Response.json({ error: "Revisa los datos del tipo de negocio.", fieldErrors: parsed.errors }, { status: 422 });
+    try {
+      const countRows = await db.select({ count: sql<number>`count(*)::int` }).from(businessCategories);
+      const [created] = await db
+        .insert(businessCategories)
+        .values({ id: categoryIdFromName(parsed.values.name ?? ""), name: parsed.values.name ?? "", position: Number(countRows[0]?.count ?? 0), active: parsed.values.active ?? true })
+        .returning();
+      return Response.json({ category: created }, { status: 201, headers: NO_STORE });
+    } catch (cause) {
+      if (isUniqueViolation(cause)) return error(409, "Ya existe un tipo de negocio con ese nombre.");
+      throw cause;
+    }
+  }
+
+  const match = path.match(/^\/api\/admin\/categories\/([^/]+)$/);
+  if (!match) return error(404, "Ruta administrativa no encontrada.");
+  const id = decodeId(match[1]);
+  if (!id || id.length > 60) return error(400, "Tipo de negocio inválido.");
+
+  if (request.method === "PATCH") {
+    const body = await readBody(request);
+    if (!body) return error(400, "Solicitud inválida.");
+    const parsed = validateCategory(body, true);
+    if (Object.keys(parsed.errors).length) return Response.json({ error: "Revisa los datos del tipo de negocio.", fieldErrors: parsed.errors }, { status: 422 });
+    if (!Object.keys(parsed.values).length) return error(400, "No hay cambios para guardar.");
+    try {
+      const updated = await db.transaction(async (tx) => {
+        const [row] = await tx.update(businessCategories).set({ ...parsed.values, updatedAt: new Date() }).where(eq(businessCategories.id, id)).returning();
+        if (row && parsed.values.name) await tx.update(businesses).set({ sectorLabel: row.name }).where(eq(businesses.sector, id));
+        return row;
+      });
+      if (!updated) return error(404, "Tipo de negocio no encontrado.");
+      return Response.json({ category: updated }, { headers: NO_STORE });
+    } catch (cause) {
+      if (isUniqueViolation(cause)) return error(409, "Ya existe un tipo de negocio con ese nombre.");
+      throw cause;
+    }
+  }
+
+  if (request.method === "DELETE") {
+    const result = await db.transaction(async (tx) => {
+      const [found] = await tx.select({ id: businessCategories.id }).from(businessCategories).where(eq(businessCategories.id, id)).for("update");
+      if (!found) return "missing" as const;
+      const usedRows = await tx.select({ count: sql<number>`count(*)::int` }).from(businesses).where(eq(businesses.sector, id));
+      if (Number(usedRows[0]?.count ?? 0) > 0) return "used" as const;
+      await tx.delete(businessCategories).where(eq(businessCategories.id, id));
+      return "deleted" as const;
+    });
+    if (result === "missing") return error(404, "Tipo de negocio no encontrado.");
+    if (result === "used") return error(409, "Hay negocios usando este tipo. Desactívalo en lugar de eliminarlo.");
     return Response.json({ deleted: true }, { headers: NO_STORE });
   }
 
@@ -597,6 +698,7 @@ export async function adminApi(request: Request, path: string) {
   const authorization = await requireAdmin(request);
   if (authorization.response) return authorization.response;
   if (path === "/api/admin" && request.method === "GET") return adminSnapshot();
+  if (path === "/api/admin/categories" || path.startsWith("/api/admin/categories/")) return categoriesApi(request, path);
   if (/^\/api\/admin\/businesses\/[^/]+\/services$/.test(path) || path.startsWith("/api/admin/services/")) return servicesApi(request, path);
   if (path === "/api/admin/businesses" || path.startsWith("/api/admin/businesses/")) return businessesApi(request, path);
   if (path.startsWith("/api/admin/appointments")) return appointmentsApi(request, path);

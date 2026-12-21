@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "../db/index.js";
-import { businesses, services, type BusinessRow, type ServiceRow } from "../db/schema.js";
+import { businessCategories, businesses, services, type BusinessRow, type CategoryRow, type ServiceRow } from "../db/schema.js";
 
 export type Service = {
   id: string;
@@ -11,7 +11,25 @@ export type Service = {
 };
 
 export type DayHours = { open: string; close: string } | null;
-export type Sector = "belleza" | "automotriz" | "salud";
+export type Sector = string;
+
+export type Category = { id: string; name: string };
+
+export async function listCategories(includeInactive = false): Promise<CategoryRow[]> {
+  const query = db.select().from(businessCategories);
+  const rows = includeInactive
+    ? await query.orderBy(asc(businessCategories.position), asc(businessCategories.name))
+    : await query.where(eq(businessCategories.active, true)).orderBy(asc(businessCategories.position), asc(businessCategories.name));
+  return rows;
+}
+
+export async function findCategory(id: string, requireActive = true) {
+  if (!id || id.length > 60) return undefined;
+  const conditions = [eq(businessCategories.id, id)];
+  if (requireActive) conditions.push(eq(businessCategories.active, true));
+  const [row] = await db.select().from(businessCategories).where(and(...conditions)).limit(1);
+  return row;
+}
 
 const FREE_HOURS: DayHours[] = [
   null,
@@ -21,12 +39,6 @@ const FREE_HOURS: DayHours[] = [
 export const FREE_SLOT_STEP_MINUTES = 30;
 export const BOOKING_WINDOW_DAYS = 30;
 export const MIN_LEAD_MINUTES = 60;
-
-export const SECTOR_LABELS: Record<Sector, string> = {
-  belleza: "Centro de belleza",
-  automotriz: "Automotora y taller",
-  salud: "Centro médico",
-};
 
 export type Business = {
   id: string;
@@ -66,14 +78,16 @@ function toBusiness(row: BusinessRow, serviceRows: ServiceRow[], includeInactive
   };
 }
 
-export async function getPublicBusinesses(): Promise<Business[]> {
+export async function getPublicBusinesses(): Promise<{ businesses: Business[]; categories: Category[] }> {
   const rows = await db
-    .select()
+    .select({ business: businesses })
     .from(businesses)
-    .where(eq(businesses.status, "active"))
-    .orderBy(asc(businesses.name));
+    .innerJoin(businessCategories, and(eq(businessCategories.id, businesses.sector), eq(businessCategories.active, true)))
+    .where(and(eq(businesses.status, "active"), eq(businesses.plan, "premium")))
+    .orderBy(asc(businesses.name), asc(businesses.id))
+    .then((result) => result.map((row) => row.business));
 
-  if (rows.length === 0) return [];
+  if (rows.length === 0) return { businesses: [], categories: [] };
 
   const serviceRows = await db
     .select()
@@ -81,7 +95,15 @@ export async function getPublicBusinesses(): Promise<Business[]> {
     .where(and(inArray(services.businessId, rows.map((row) => row.id)), eq(services.active, true)))
     .orderBy(asc(services.position), asc(services.name));
 
-  return rows.map((row) => toBusiness(row, serviceRows.filter((service) => service.businessId === row.id)));
+  const usedIds = new Set(rows.map((row) => row.sector));
+  const categories = (await listCategories())
+    .filter((category) => usedIds.has(category.id))
+    .map((category) => ({ id: category.id, name: category.name }));
+
+  return {
+    businesses: rows.map((row) => toBusiness(row, serviceRows.filter((service) => service.businessId === row.id))),
+    categories,
+  };
 }
 
 export async function findBusiness(id: string | null | undefined, includeInactive = false) {
