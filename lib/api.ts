@@ -535,7 +535,8 @@ async function catalogApi(request: Request) {
   const businessesList = await getPublicBusinesses();
   return Response.json(
     {
-      businesses: businessesList,
+      businesses: businessesList.businesses,
+      categories: businessesList.categories,
       bookingWindowDays: BOOKING_WINDOW_DAYS,
       today: nowIn("America/Santiago").date,
     },

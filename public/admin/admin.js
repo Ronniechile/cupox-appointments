@@ -4,7 +4,7 @@ const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (character
 const currency = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
 const sectorName = (id) => (state.snapshot?.categories || []).find((category) => category.id === id)?.name;
 const localISODate = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-const state = { snapshot: null, email: "", editingBusinessId: null, serviceBusinessId: null, editingServiceId: null, pendingConfirm: null, businessSearch: "", expandedBusinesses: new Set(), expandedServices: new Set(), activeTab: "businesses", selectedDate: localISODate() };
+const state = { snapshot: null, email: "", editingBusinessId: null, serviceBusinessId: null, editingServiceId: null, pendingConfirm: null, businessSearch: "", businessPlanFilter: "all", expandedBusinesses: new Set(), expandedServices: new Set(), activeTab: "businesses", selectedDate: localISODate() };
 
 async function api(path, options = {}) {
   const headers = new Headers(options.headers || {});
@@ -168,6 +168,7 @@ function renderBusinesses(businesses = state.snapshot?.businesses || []) {
   const resultCount = $("#business-result-count");
   const query = normalizeSearch(state.businessSearch);
   const filteredBusinesses = businesses.filter((business) => {
+    if (state.businessPlanFilter !== "all" && business.plan !== state.businessPlanFilter) return false;
     const haystack = normalizeSearch([
       business.name,
       business.ownerEmail,
@@ -197,13 +198,14 @@ function renderBusinesses(businesses = state.snapshot?.businesses || []) {
     const services = business.services || [];
     const activeServices = services.filter((service) => service.active);
     const serviceLimitReached = business.plan === "free" && services.length >= 1;
-    return `<article class="business-card" data-business-card="${escapeHTML(businessId)}">
+    return `<article class="business-card ${business.plan === "premium" ? "is-premium" : ""}" data-business-card="${escapeHTML(businessId)}">
       <div class="business-card-head">
         <button class="business-toggle" type="button" data-toggle-business-details="${escapeHTML(businessId)}" aria-expanded="${businessOpen}" aria-controls="business-content-${businessIndex}">
           <span class="business-toggle-copy"><strong class="business-name">${escapeHTML(business.name)}</strong><span class="business-subtitle">${escapeHTML(sectorName(business.sector) || business.sectorLabel || business.sector)} · ${escapeHTML(business.address || "Sin dirección")}</span><span class="business-owner">${escapeHTML(business.ownerEmail || "Sin cuenta propietaria vinculada")}</span></span>
           <span class="disclosure-label">${businessOpen ? "Ocultar detalles" : "Ver detalles"}</span>
         </button>
         <div class="business-actions">
+          ${business.plan === "premium" ? '<span class="plan-badge">Premium</span>' : ""}
           <span class="badge ${business.status === "active" ? "is-active" : "is-inactive"}">${business.status === "active" ? "Activo" : "Inactivo"}</span>
           <button class="button button-light button-small" type="button" data-edit-business="${escapeHTML(businessId)}">Editar</button>
           <button class="button button-light button-small" type="button" data-toggle-business="${escapeHTML(businessId)}" data-next-status="${business.status === "active" ? "inactive" : "active"}">${business.status === "active" ? "Desactivar" : "Activar"}</button>
@@ -379,6 +381,11 @@ $("#signout-button").addEventListener("click", async () => {
 
 $("#business-search").addEventListener("input", (event) => {
   state.businessSearch = event.currentTarget.value;
+  renderBusinesses();
+});
+
+$("#business-plan-filter").addEventListener("change", (event) => {
+  state.businessPlanFilter = event.currentTarget.value;
   renderBusinesses();
 });
 
