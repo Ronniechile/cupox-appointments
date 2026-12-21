@@ -197,6 +197,7 @@ function renderBusinesses(businesses = state.snapshot?.businesses || []) {
     const businessOpen = state.expandedBusinesses.has(businessId);
     const services = business.services || [];
     const activeServices = services.filter((service) => service.active);
+    const allServicesActive = services.length > 0 && activeServices.length === services.length;
     const serviceLimitReached = business.plan === "free" && services.length >= 1;
     return `<article class="business-card ${business.plan === "premium" ? "is-premium" : ""}" data-business-card="${escapeHTML(businessId)}">
       <div class="business-card-head">
@@ -213,7 +214,7 @@ function renderBusinesses(businesses = state.snapshot?.businesses || []) {
       </div>
       <div class="business-content" id="business-content-${businessIndex}" ${businessOpen ? "" : "hidden"}>
         <div class="business-summary"><span>Plan ${escapeHTML(business.plan)}</span><span>Zona horaria ${escapeHTML(business.timezone)}</span></div>
-        <div class="service-section-head"><h4>Servicios <span>(${activeServices.length} activos · ${services.length} total)</span></h4><button class="button button-light button-small" type="button" data-add-service="${escapeHTML(businessId)}" ${business.status !== "active" || serviceLimitReached ? "disabled" : ""}>${serviceLimitReached ? "Límite Gratis alcanzado" : "Agregar servicio"}</button></div>
+        <div class="service-section-head"><h4>Servicios <span>(${activeServices.length} activos · ${services.length} total)</span></h4><div class="service-section-actions">${services.length ? `<button class="button button-light button-small" type="button" data-toggle-services-all="${escapeHTML(businessId)}" aria-label="${allServicesActive ? "Desactivar" : "Activar"} todos los servicios de ${escapeHTML(business.name)}">${allServicesActive ? "Desactivar todos" : "Activar todos"}</button>` : ""}<button class="button button-light button-small" type="button" data-add-service="${escapeHTML(businessId)}" ${business.status !== "active" || serviceLimitReached ? "disabled" : ""}>${serviceLimitReached ? "Límite Gratis alcanzado" : "Agregar servicio"}</button></div></div>
         <div class="service-list">${services.length ? services.map((service, serviceIndex) => {
           const serviceId = String(service.id);
           const serviceKey = `${businessId}:${serviceId}`;
@@ -566,6 +567,41 @@ document.addEventListener("click", async (event) => {
       });
     } else {
       await saveStatus();
+    }
+    return;
+  }
+  const toggleServicesAll = target.closest("[data-toggle-services-all]");
+  if (toggleServicesAll) {
+    const business = state.snapshot?.businesses.find((item) => String(item.id) === toggleServicesAll.dataset.toggleServicesAll);
+    if (!business || !business.services.length) {
+      setFeedback($("#global-feedback"), "No encontramos servicios para este negocio. Actualiza el panel e inténtalo de nuevo.", true);
+      return;
+    }
+    const nextActive = !business.services.every((service) => service.active);
+    const saveStatus = async () => {
+      toggleServicesAll.disabled = true;
+      try {
+        await api(`/api/admin/businesses/${encodeURIComponent(business.id)}/services`, {
+          method: "PATCH",
+          body: JSON.stringify({ active: nextActive }),
+        });
+        await loadDashboard();
+        setFeedback($("#global-feedback"), nextActive ? `Se activaron ${business.services.length} servicios de ${business.name}.` : `Se pausaron ${business.services.length} servicios de ${business.name}.`);
+      } catch (error) {
+        setFeedback($("#global-feedback"), error.message, true);
+        toggleServicesAll.disabled = false;
+        throw error;
+      }
+    };
+    if (nextActive) {
+      await saveStatus();
+    } else {
+      openConfirm({
+        title: "¿Pausar todos los servicios?",
+        message: `Los clientes ya no podrán reservar los ${business.services.length} servicios de ${business.name}. ¿Quieres continuar?`,
+        buttonText: "Sí, pausar todos",
+        action: saveStatus,
+      });
     }
     return;
   }
