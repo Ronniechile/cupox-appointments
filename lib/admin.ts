@@ -456,6 +456,22 @@ function validateService(body: Record<string, unknown>, partial: boolean) {
 
 async function servicesApi(request: Request, path: string) {
   const createMatch = path.match(/^\/api\/admin\/businesses\/([^/]+)\/services$/);
+  if (createMatch && request.method === "PATCH") {
+    const businessId = decodeId(createMatch[1]);
+    if (!businessId || businessId.length > 100) return error(400, "Negocio inválido.");
+    const body = await readBody(request);
+    if (!body || Object.keys(body).length !== 1 || !Object.hasOwn(body, "active") || typeof body.active !== "boolean") {
+      return error(400, "Indica si los servicios deben quedar activos o pausados.");
+    }
+    const [business] = await db.select({ id: businesses.id }).from(businesses).where(eq(businesses.id, businessId)).limit(1);
+    if (!business) return error(404, "Negocio no encontrado.");
+    const updated = await db
+      .update(services)
+      .set({ active: body.active, updatedAt: new Date() })
+      .where(eq(services.businessId, businessId))
+      .returning({ id: services.id });
+    return Response.json({ active: body.active, updatedCount: updated.length }, { headers: NO_STORE });
+  }
   if (createMatch && request.method === "POST") {
     const businessId = decodeId(createMatch[1]);
     if (!businessId) return error(400, "Negocio inválido.");

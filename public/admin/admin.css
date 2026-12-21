@@ -139,6 +139,7 @@ textarea { resize: vertical; }
 .service-section-head { margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .service-section-head h4 { margin: 0; font-size: 14px; }
 .service-section-head h4 span { color: var(--muted); font-size: 12px; font-weight: 500; }
+.service-section-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: end; gap: 8px; }
 .service-list { display: grid; gap: 8px; }
 .service-card { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--paper) 45%, var(--card)); }
 .service-row-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
@@ -217,7 +218,8 @@ textarea { resize: vertical; }
   .business-actions, .card-actions { justify-content: start; }
   .business-actions .button, .business-actions .badge { flex: 1; }
   .service-section-head { align-items: start; flex-direction: column; }
-  .service-section-head .button { width: 100%; }
+  .service-section-actions { width: 100%; justify-content: stretch; }
+  .service-section-actions .button { flex: 1; }
   .service-toggle { width: 100%; }
   .reservations-panel { margin-left: 0; padding-inline: 0; }
   .reservation-row { grid-template-columns: 1fr auto; gap: 8px; }
