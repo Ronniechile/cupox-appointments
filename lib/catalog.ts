@@ -87,7 +87,10 @@ export async function getPublicBusinesses(): Promise<{ businesses: Business[]; c
     .orderBy(asc(businesses.name), asc(businesses.id))
     .then((result) => result.map((row) => row.business));
 
-  const categories = (await listCategories()).map((category) => ({ id: category.id, name: category.name }));
+  const usedSectors = new Set(rows.map((row) => row.sector));
+  const categories = (await listCategories())
+    .filter((category) => usedSectors.has(category.id))
+    .map((category) => ({ id: category.id, name: category.name }));
 
   if (rows.length === 0) return { businesses: [], categories };
 
