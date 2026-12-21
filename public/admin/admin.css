@@ -121,8 +121,8 @@ textarea { resize: vertical; }
 .business-toggle { flex: 1; }
 .disclosure-label { flex: 0 0 auto; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font-size: 12px; font-weight: 700; }
 .business-toggle:hover .disclosure-label, .service-toggle:hover .disclosure-label { border-color: var(--accent); color: var(--accent); }
-.service-toggle .disclosure-label { border-color: var(--lilac); background: var(--lilac-soft); color: var(--lilac); }
-.service-toggle:hover .disclosure-label { border-color: var(--lilac); background: var(--lilac); color: var(--card); }
+.service-toggle .disclosure-label { border-color: #c75b18; background: #f7dfcd; color: #76320b; }
+.service-toggle:hover .disclosure-label { border-color: #d87530; background: #d87530; color: #1a2a3d; }
 .business-toggle-copy, .service-toggle-copy { min-width: 0; display: grid; gap: 3px; }
 .business-name { font: 700 19px/1.2 var(--display); letter-spacing: -.02em; }
 .business-subtitle, .business-owner { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
