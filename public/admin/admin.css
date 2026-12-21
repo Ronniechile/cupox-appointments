@@ -112,6 +112,9 @@ textarea { resize: vertical; }
 .business-list-heading > span { color: var(--muted); font-size: 13px; }
 .business-list { display: grid; gap: 10px; }
 .business-card { padding: 16px 18px; border: 1px solid var(--line); border-radius: 13px; background: var(--card); }
+.business-card.is-premium { border-left: 4px solid var(--lilac); background: color-mix(in srgb, var(--lilac-soft) 24%, var(--card)); }
+.plan-badge { padding: 4px 9px; border: 1px solid color-mix(in srgb, var(--lilac) 42%, transparent); border-radius: 999px; background: var(--lilac-soft); color: var(--lilac); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.plan-filter select { min-height: 38px; padding: 7px 30px 7px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--ink); font-size: 13px; font-weight: 600; }
 .business-card-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
 .business-toggle, .service-toggle { min-width: 0; padding: 0; display: flex; align-items: center; justify-content: space-between; gap: 13px; border: 0; background: transparent; color: var(--ink); cursor: pointer; text-align: left; }
 .business-toggle { flex: 1; }
@@ -195,7 +198,8 @@ textarea { resize: vertical; }
   .section-heading { align-items: stretch; flex-direction: column; gap: 14px; }
   .search-field { width: 100%; }
   .business-list-heading { align-items: stretch; flex-direction: column; }
-  .business-list-heading .button { width: 100%; }
+  .business-list-heading .button, .business-list-heading .plan-filter { width: 100%; }
+  .business-list-heading .plan-filter select { width: 100%; }
   .business-card { padding: 14px; }
   .business-card-head, .service-row-head { align-items: stretch; flex-direction: column; }
   .business-toggle { width: 100%; }
