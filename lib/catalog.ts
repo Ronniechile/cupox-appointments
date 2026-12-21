@@ -87,7 +87,9 @@ export async function getPublicBusinesses(): Promise<{ businesses: Business[]; c
     .orderBy(asc(businesses.name), asc(businesses.id))
     .then((result) => result.map((row) => row.business));
 
-  if (rows.length === 0) return { businesses: [], categories: [] };
+  const categories = (await listCategories()).map((category) => ({ id: category.id, name: category.name }));
+
+  if (rows.length === 0) return { businesses: [], categories };
 
   const serviceRows = await db
     .select()
@@ -95,10 +97,6 @@ export async function getPublicBusinesses(): Promise<{ businesses: Business[]; c
     .where(and(inArray(services.businessId, rows.map((row) => row.id)), eq(services.active, true)))
     .orderBy(asc(services.position), asc(services.name));
 
-  const usedIds = new Set(rows.map((row) => row.sector));
-  const categories = (await listCategories())
-    .filter((category) => usedIds.has(category.id))
-    .map((category) => ({ id: category.id, name: category.name }));
 
   return {
     businesses: rows.map((row) => toBusiness(row, serviceRows.filter((service) => service.businessId === row.id))),
