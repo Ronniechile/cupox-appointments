@@ -6,6 +6,8 @@
   --muted: color-mix(in srgb, var(--ink) 76%, var(--paper));
   --accent: #b83243;
   --success: #21684c;
+  --lilac: #6d4fc2;
+  --lilac-soft: #ebe5fa;
   --line: color-mix(in srgb, var(--ink) 16%, transparent);
   --radius: 12px;
   --display: "IBM Plex Sans", "Segoe UI", sans-serif;
@@ -19,6 +21,8 @@
   --ink: #e6edf4;
   --accent: #e87682;
   --success: #70c999;
+  --lilac: #b9a3f2;
+  --lilac-soft: #34294f;
   --line: color-mix(in srgb, var(--ink) 18%, transparent);
 }
 
@@ -113,6 +117,8 @@ textarea { resize: vertical; }
 .business-toggle { flex: 1; }
 .disclosure-label { flex: 0 0 auto; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font-size: 12px; font-weight: 700; }
 .business-toggle:hover .disclosure-label, .service-toggle:hover .disclosure-label { border-color: var(--accent); color: var(--accent); }
+.service-toggle .disclosure-label { border-color: var(--lilac); background: var(--lilac-soft); color: var(--lilac); }
+.service-toggle:hover .disclosure-label { border-color: var(--lilac); background: var(--lilac); color: var(--card); }
 .business-toggle-copy, .service-toggle-copy { min-width: 0; display: grid; gap: 3px; }
 .business-name { font: 700 19px/1.2 var(--display); letter-spacing: -.02em; }
 .business-subtitle, .business-owner { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
