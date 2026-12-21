@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isIP } from "node:net";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
@@ -23,13 +24,19 @@ function getLimiter(name: string, count: number, window: string) {
   return limiter;
 }
 
+export function clientIpFromRequest(request: Request) {
+  const candidates = [
+    request.headers.get("x-nf-client-connection-ip"),
+    request.headers.get("x-real-ip"),
+    request.headers.get("x-forwarded-for")?.split(",", 1)[0],
+  ];
+  return candidates
+    .map((value) => value?.trim())
+    .find((value): value is string => Boolean(value && isIP(value)));
+}
+
 function requestKey(request: Request) {
-  const address =
-    request.headers.get("x-nf-client-connection-ip") ??
-    request.headers.get("x-real-ip") ??
-    request.headers.get("x-forwarded-for")?.split(",", 1)[0]?.trim() ??
-    "unknown";
-  return createHash("sha256").update(address).digest("hex");
+  return createHash("sha256").update(clientIpFromRequest(request) ?? "unknown").digest("hex");
 }
 
 export async function enforceRateLimit(

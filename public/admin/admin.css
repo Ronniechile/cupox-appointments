@@ -38,7 +38,8 @@ a { color: inherit; }
 .theme-toggle { min-height: 40px; padding: 8px 13px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--ink); cursor: pointer; font-size: 13px; font-weight: 700; }
 .theme-toggle:hover { border-color: var(--accent); }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font: 800 23px/1 var(--display); letter-spacing: -.04em; }
-.brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: var(--accent); color: var(--card); font: 800 23px/1 var(--display); }
+.brand-mark { width: 34px; height: 34px; flex: 0 0 auto; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.brand-mark img { display: block; width: 200%; height: 200%; max-width: none; object-fit: cover; transform: translate(-25%, -12%); }
 .brand-divider { margin-left: 10px; color: var(--muted); font-weight: 400; }
 .brand-section { color: var(--muted); font: 600 14px/1 var(--body); letter-spacing: 0; }
 .site-link { font-size: 14px; font-weight: 600; text-decoration: none; color: var(--muted); }
