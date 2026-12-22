@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import {
   appointments,
@@ -22,6 +22,7 @@ const NO_STORE = { "cache-control": "no-store" };
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 const plans = new Set(["free", "premium"]);
 const statuses = new Set(["active", "inactive"]);
+const CUSTOMER_PAGE_SIZE = 25;
 
 type BusinessFields = Partial<Pick<BusinessRow, "name" | "sector" | "sectorLabel" | "tagline" | "address" | "timezone" | "plan" | "status">>;
 type ServiceFields = Partial<Pick<ServiceRow, "name" | "description" | "durationMinutes" | "priceCLP" | "active">>;
@@ -255,6 +256,116 @@ async function adminSnapshot() {
     },
     { headers: NO_STORE },
   );
+}
+
+async function customersApi(request: Request, path: string) {
+  if (request.method !== "GET") return error(405, "Método no permitido.");
+  const url = new URL(request.url);
+
+  if (path === "/api/admin/customers") {
+    const rawOffset = url.searchParams.get("offset") ?? "0";
+    if (!/^\d{1,6}$/.test(rawOffset)) return error(400, "La página solicitada no es válida.");
+    const offset = Number(rawOffset);
+    if (offset > 100_000) return error(400, "La página solicitada no es válida.");
+    const search = text(url.searchParams.get("search")).slice(0, 80);
+    const pattern = `%${search}%`;
+    const searchCondition = search
+      ? sql<boolean>`bool_or(
+          ${appointments.customerName} ilike ${pattern}
+          or ${appointments.customerEmail} ilike ${pattern}
+          or ${appointments.customerPhone} ilike ${pattern}
+        )`
+      : undefined;
+
+    const customerGroups = await db
+      .select({
+        customerEmail: appointments.customerEmail,
+        totalBookings: sql<number>`count(*)::int`,
+        firstBookingAt: sql<Date>`min(${appointments.createdAt})`,
+      })
+      .from(appointments)
+      .groupBy(appointments.customerEmail)
+      .having(searchCondition)
+      .orderBy(desc(sql`min(${appointments.createdAt})`), desc(appointments.customerEmail))
+      .limit(CUSTOMER_PAGE_SIZE + 1)
+      .offset(offset);
+
+    const hasMore = customerGroups.length > CUSTOMER_PAGE_SIZE;
+    const page = customerGroups.slice(0, CUSTOMER_PAGE_SIZE);
+    if (!page.length) {
+      return Response.json({ customers: [], hasMore: false, offset }, { headers: NO_STORE });
+    }
+
+    const latestAppointments = await db
+      .selectDistinctOn([appointments.customerEmail], {
+        customerEmail: appointments.customerEmail,
+        customerName: appointments.customerName,
+        customerPhone: appointments.customerPhone,
+        lastBookingAt: appointments.createdAt,
+        lastBookingDate: appointments.date,
+        startMinute: appointments.startMinute,
+        lastBookingStatus: appointments.status,
+        lastBookingNotes: appointments.notes,
+        businessName: businesses.name,
+        serviceName: services.name,
+      })
+      .from(appointments)
+      .leftJoin(businesses, eq(appointments.businessId, businesses.id))
+      .leftJoin(services, eq(appointments.serviceId, services.id))
+      .where(inArray(appointments.customerEmail, page.map((customer) => customer.customerEmail)))
+      .orderBy(appointments.customerEmail, desc(appointments.createdAt), desc(appointments.id));
+
+    const latestByEmail = new Map(latestAppointments.map((appointment) => [appointment.customerEmail, appointment]));
+    const customers = page.flatMap((customer) => {
+      const latest = latestByEmail.get(customer.customerEmail);
+      return latest
+        ? [{
+            ...latest,
+            totalBookings: Number(customer.totalBookings),
+            firstBookingAt: customer.firstBookingAt,
+            lastBookingDate: String(latest.lastBookingDate),
+            lastBookingTime: toHHMM(latest.startMinute),
+          }]
+        : [];
+    });
+
+    return Response.json({ customers, hasMore, offset }, { headers: NO_STORE });
+  }
+
+  if (path === "/api/admin/customers/history") {
+    const email = normalizeEmail(text(url.searchParams.get("email")));
+    if (!isEmail(email) || email.length > 120) return error(400, "El correo del cliente no es válido.");
+
+    const history = await db
+      .select({
+        id: appointments.id,
+        code: appointments.code,
+        date: appointments.date,
+        startMinute: appointments.startMinute,
+        durationMinutes: appointments.durationMinutes,
+        notes: appointments.notes,
+        status: appointments.status,
+        createdAt: appointments.createdAt,
+        cancelledAt: appointments.cancelledAt,
+        businessName: businesses.name,
+        serviceName: services.name,
+      })
+      .from(appointments)
+      .leftJoin(businesses, eq(appointments.businessId, businesses.id))
+      .leftJoin(services, eq(appointments.serviceId, services.id))
+      .where(eq(appointments.customerEmail, email))
+      .orderBy(desc(appointments.createdAt), desc(appointments.id));
+
+    return Response.json({
+      appointments: history.map((appointment) => ({
+        ...appointment,
+        date: String(appointment.date),
+        time: toHHMM(appointment.startMinute),
+      })),
+    }, { headers: NO_STORE });
+  }
+
+  return error(404, "Ruta administrativa no encontrada.");
 }
 
 async function businessesApi(request: Request, path: string) {
@@ -714,6 +825,7 @@ export async function adminApi(request: Request, path: string) {
   const authorization = await requireAdmin(request);
   if (authorization.response) return authorization.response;
   if (path === "/api/admin" && request.method === "GET") return adminSnapshot();
+  if (path === "/api/admin/customers" || path === "/api/admin/customers/history") return customersApi(request, path);
   if (path === "/api/admin/categories" || path.startsWith("/api/admin/categories/")) return categoriesApi(request, path);
   if (/^\/api\/admin\/businesses\/[^/]+\/services$/.test(path) || path.startsWith("/api/admin/services/")) return servicesApi(request, path);
   if (path === "/api/admin/businesses" || path.startsWith("/api/admin/businesses/")) return businessesApi(request, path);
