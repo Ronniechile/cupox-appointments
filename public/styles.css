@@ -141,8 +141,8 @@ em { font-style: normal; }
   display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: clamp(24px, 4vw, 56px); align-items: start;
   margin: 0 clamp(12px, 3vw, 40px); padding: clamp(24px, 4vw, 48px);
   background: var(--card); border-radius: 28px; box-shadow: var(--shadow);
-  scroll-margin-top: 90px;
 }
+.flow { scroll-margin-top: 90px; }
 .steps {
   list-style: none; margin: 0 0 32px; padding: 0; display: flex; gap: 8px; flex-wrap: wrap;
 }
