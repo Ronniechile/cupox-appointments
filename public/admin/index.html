@@ -72,6 +72,7 @@
       <div class="admin-tabs" role="tablist" aria-label="Secciones administrativas">
         <button class="admin-tab" id="businesses-tab" type="button" role="tab" data-admin-tab="businesses" aria-controls="businesses-panel" aria-selected="true">Negocios</button>
         <button class="admin-tab" id="reservations-tab" type="button" role="tab" data-admin-tab="reservations" aria-controls="daily-reservations-panel" aria-selected="false" tabindex="-1">Reservas por día</button>
+        <button class="admin-tab" id="customers-tab" type="button" role="tab" data-admin-tab="customers" aria-controls="customers-panel" aria-selected="false" tabindex="-1">Clientes</button>
         <button class="admin-tab" id="categories-tab" type="button" role="tab" data-admin-tab="categories" aria-controls="categories-panel" aria-selected="false" tabindex="-1">Tipos de negocio</button>
       </div>
       <section id="businesses-panel" class="workspace businesses-panel" role="tabpanel" aria-labelledby="businesses-tab">
@@ -89,6 +90,20 @@
         </div>
         <div class="daily-list-heading"><span id="daily-reservations-count" role="status" aria-live="polite"></span></div>
         <div id="daily-reservations-list" class="daily-reservations-list" aria-live="polite"></div>
+      </section>
+      <section id="customers-panel" class="workspace customers-panel" role="tabpanel" aria-labelledby="customers-tab" hidden>
+        <div class="section-heading customers-section-heading">
+          <div><p class="eyebrow">Directorio</p><h2>Clientes</h2><p>Datos de contacto e historial, ordenados por fecha de primer registro del más nuevo al más antiguo.</p></div>
+          <label class="search-field"><span class="sr-only">Buscar clientes por nombre, correo o teléfono</span><input id="customer-search" type="search" placeholder="Buscar nombre, correo o teléfono" autocomplete="off" /></label>
+        </div>
+        <div class="customer-list-heading"><span id="customer-result-count" role="status" aria-live="polite"></span></div>
+        <div id="customer-list" class="customer-list" aria-live="polite" aria-busy="false"></div>
+        <nav class="customer-pagination" aria-label="Páginas de clientes">
+          <button class="button button-light button-small" id="customers-previous" type="button" disabled>Anterior</button>
+          <span id="customers-page-label" aria-live="polite"></span>
+          <button class="button button-light button-small" id="customers-next" type="button" disabled>Siguiente</button>
+        </nav>
+        <p id="customers-feedback" class="feedback" role="status" aria-live="polite"></p>
       </section>
       <section id="categories-panel" class="workspace categories-panel" role="tabpanel" aria-labelledby="categories-tab" hidden>
         <div class="section-heading"><div><h2>Tipos de negocio</h2><p>Define los tipos que aparecen en el buscador y al registrar un negocio. Un tipo en uso no se puede eliminar; desactívalo para ocultarlo.</p></div></div>

@@ -4,7 +4,7 @@ const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (character
 const currency = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
 const sectorName = (id) => (state.snapshot?.categories || []).find((category) => category.id === id)?.name;
 const localISODate = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-const state = { snapshot: null, email: "", editingBusinessId: null, serviceBusinessId: null, editingServiceId: null, pendingConfirm: null, businessSearch: "", businessPlanFilter: "premium", expandedBusinesses: new Set(), expandedServices: new Set(), activeTab: "businesses", selectedDate: localISODate() };
+const state = { snapshot: null, email: "", editingBusinessId: null, serviceBusinessId: null, editingServiceId: null, pendingConfirm: null, businessSearch: "", businessPlanFilter: "premium", expandedBusinesses: new Set(), expandedServices: new Set(), activeTab: "businesses", selectedDate: localISODate(), customers: [], customerOffset: 0, customerSearch: "", customerHasMore: false, customerLoading: false, customerRequestId: 0, customerSearchTimer: null, expandedCustomerEmail: "", customerHistoryEmail: "", customerHistory: [], customerHistoryError: "" };
 
 async function api(path, options = {}) {
   const headers = new Headers(options.headers || {});
@@ -116,7 +116,139 @@ function setActiveTab(tab) {
   });
   $("#businesses-panel").hidden = tab !== "businesses";
   $("#daily-reservations-panel").hidden = tab !== "reservations";
+  $("#customers-panel").hidden = tab !== "customers";
   $("#categories-panel").hidden = tab !== "categories";
+  if (tab === "customers") loadCustomers();
+}
+
+function formatTimestamp(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("es-CL", { dateStyle: "medium", timeZone: "America/Santiago" }).format(date);
+}
+
+function renderCustomerHistory() {
+  if (state.customerHistoryError) return `<p class="empty-state" role="alert">${escapeHTML(state.customerHistoryError)}</p>`;
+  if (state.customerHistoryEmail !== state.expandedCustomerEmail) return '<p class="empty-state">Cargando historial…</p>';
+  if (!state.customerHistory.length) return '<p class="empty-state">Este cliente aún no tiene reservas.</p>';
+  return state.customerHistory.map((appointment) => `<article class="customer-history-row ${appointment.status === "confirmed" ? "is-confirmed" : "is-cancelled"}">
+    <div><strong>${escapeHTML(formatDate(appointment.date, appointment.time))}</strong><span class="status-label ${appointment.status === "confirmed" ? "confirmed" : "cancelled"}">${appointment.status === "confirmed" ? "Confirmada" : "Cancelada"}</span></div>
+    <div><strong>${escapeHTML(appointment.businessName || "Negocio")} · ${escapeHTML(appointment.serviceName || "Servicio")}</strong><span>${Number(appointment.durationMinutes)} min · Código ${escapeHTML(appointment.code)} · Creada ${escapeHTML(formatTimestamp(appointment.createdAt))}</span></div>
+    <div><strong>Comentario</strong><p>${escapeHTML(appointment.notes || "Sin comentario")}</p></div>
+  </article>`).join("");
+}
+
+function renderCustomers() {
+  const list = $("#customer-list");
+  const customers = state.customers || [];
+  const start = customers.length ? state.customerOffset + 1 : 0;
+  const end = state.customerOffset + customers.length;
+  $("#customer-result-count").textContent = customers.length
+    ? `Clientes ${start}–${end}${state.customerHasMore ? " · hay más resultados" : ""}`
+    : state.customerSearch ? "Sin resultados" : "0 clientes";
+  $("#customers-page-label").textContent = customers.length ? `${start}–${end}` : "0";
+  $("#customers-previous").disabled = state.customerOffset === 0 || state.customerLoading;
+  $("#customers-next").disabled = !state.customerHasMore || state.customerLoading;
+  list.setAttribute("aria-busy", String(state.customerLoading));
+
+  if (!customers.length) {
+    list.innerHTML = `<p class="empty-state">${state.customerSearch ? "No encontramos clientes con esa búsqueda." : "Aún no hay clientes con reservas."}</p>`;
+    return;
+  }
+
+  list.innerHTML = customers.map((customer, index) => {
+    const email = String(customer.customerEmail || "");
+    const expanded = state.expandedCustomerEmail === email;
+    const status = customer.lastBookingStatus === "confirmed" ? "Confirmada" : "Cancelada";
+    return `<article class="customer-card">
+      <div class="customer-card-head">
+        <div class="customer-primary">
+          <strong>${escapeHTML(customer.customerName || "Cliente sin nombre")}</strong>
+          <span class="customer-contact">${escapeHTML(email)}${customer.customerPhone ? ` · ${escapeHTML(customer.customerPhone)}` : ""}</span>
+          <span class="customer-created">Cliente desde ${escapeHTML(formatTimestamp(customer.firstBookingAt))}</span>
+        </div>
+        <div class="customer-actions">
+          <span class="customer-booking-count">${Number(customer.totalBookings)} ${Number(customer.totalBookings) === 1 ? "reserva" : "reservas"}</span>
+          <button class="button button-light button-small" type="button" data-customer-history="${escapeHTML(email)}" aria-expanded="${expanded}" aria-controls="customer-history-${index}">${expanded ? "Ocultar historial" : "Ver historial"}</button>
+        </div>
+      </div>
+      <div class="customer-last-booking">
+        <div><strong>Última reserva · ${escapeHTML(formatDate(customer.lastBookingDate, customer.lastBookingTime))}</strong><span>${escapeHTML(customer.businessName || "Negocio")} · ${escapeHTML(customer.serviceName || "Servicio")}</span></div>
+        <span class="status-label ${customer.lastBookingStatus === "confirmed" ? "confirmed" : "cancelled"}">${status}</span>
+        ${customer.lastBookingNotes ? `<p>Comentario: ${escapeHTML(customer.lastBookingNotes)}</p>` : ""}
+      </div>
+      <div id="customer-history-${index}" class="customer-history" ${expanded ? "" : "hidden"}>${expanded ? renderCustomerHistory() : ""}</div>
+    </article>`;
+  }).join("");
+}
+
+async function loadCustomers({ reset = false } = {}) {
+  if (reset) {
+    state.customerOffset = 0;
+    state.expandedCustomerEmail = "";
+    state.customerHistoryEmail = "";
+    state.customerHistory = [];
+    state.customerHistoryError = "";
+  }
+  const requestId = ++state.customerRequestId;
+  state.customerLoading = true;
+  renderCustomers();
+  setFeedback($("#customers-feedback"), "Cargando clientes…");
+  try {
+    const params = new URLSearchParams({ offset: String(state.customerOffset), search: state.customerSearch });
+    const result = await api(`/api/admin/customers?${params}`);
+    if (requestId !== state.customerRequestId) return;
+    state.customers = Array.isArray(result.customers) ? result.customers : [];
+    state.customerHasMore = Boolean(result.hasMore);
+    setFeedback($("#customers-feedback"), "Datos actualizados.");
+  } catch (error) {
+    if (requestId !== state.customerRequestId) return;
+    if (error.status === 401 || error.status === 403) {
+      showLogin(error.message || "Esta cuenta no tiene acceso al panel administrativo.");
+      return;
+    }
+    state.customers = [];
+    state.customerHasMore = false;
+    setFeedback($("#customers-feedback"), error.message, true);
+  } finally {
+    if (requestId === state.customerRequestId) {
+      state.customerLoading = false;
+      renderCustomers();
+    }
+  }
+}
+
+async function toggleCustomerHistory(email) {
+  if (state.expandedCustomerEmail === email) {
+    state.expandedCustomerEmail = "";
+    state.customerHistoryEmail = "";
+    state.customerHistory = [];
+    state.customerHistoryError = "";
+    renderCustomers();
+    return;
+  }
+
+  state.expandedCustomerEmail = email;
+  state.customerHistoryEmail = "";
+  state.customerHistory = [];
+  state.customerHistoryError = "";
+  renderCustomers();
+  try {
+    const params = new URLSearchParams({ email });
+    const result = await api(`/api/admin/customers/history?${params}`);
+    if (state.expandedCustomerEmail !== email) return;
+    state.customerHistoryEmail = email;
+    state.customerHistory = Array.isArray(result.appointments) ? result.appointments : [];
+  } catch (error) {
+    if (state.expandedCustomerEmail !== email) return;
+    if (error.status === 401 || error.status === 403) {
+      showLogin(error.message || "Esta cuenta no tiene acceso al panel administrativo.");
+      return;
+    }
+    state.customerHistoryError = error.message || "No pudimos cargar el historial.";
+  }
+  renderCustomers();
 }
 
 function renderCategories() {
@@ -258,6 +390,7 @@ async function loadDashboard() {
     renderBusinesses(snapshot.businesses || []);
     renderCategories();
     renderDailyReservations();
+    if (state.activeTab === "customers") await loadCustomers();
     setFeedback($("#global-feedback"), "Datos actualizados.");
     return true;
   } catch (error) {
@@ -376,6 +509,12 @@ $("#signout-button").addEventListener("click", async () => {
   } finally {
     state.snapshot = null;
     state.email = "";
+    state.customerRequestId += 1;
+    state.customerLoading = false;
+    state.customers = [];
+    state.expandedCustomerEmail = "";
+    state.customerHistory = [];
+    state.customerHistoryEmail = "";
     showLogin("Sesión cerrada.");
   }
 });
@@ -401,6 +540,28 @@ document.querySelectorAll("[data-admin-tab]").forEach((button) => {
     nextTab.focus();
     setActiveTab(nextTab.dataset.adminTab);
   });
+});
+
+$("#customer-search").addEventListener("input", (event) => {
+  state.customerSearch = event.currentTarget.value.trim();
+  window.clearTimeout(state.customerSearchTimer);
+  state.customerSearchTimer = window.setTimeout(() => loadCustomers({ reset: true }), 250);
+});
+
+$("#customers-previous").addEventListener("click", () => {
+  state.customerOffset = Math.max(0, state.customerOffset - 25);
+  loadCustomers();
+});
+
+$("#customers-next").addEventListener("click", () => {
+  if (!state.customerHasMore) return;
+  state.customerOffset += 25;
+  loadCustomers();
+});
+
+$("#customer-list").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-customer-history]");
+  if (button) toggleCustomerHistory(button.dataset.customerHistory);
 });
 
 $("#reservation-date").addEventListener("change", (event) => {

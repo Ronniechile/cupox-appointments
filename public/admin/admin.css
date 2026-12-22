@@ -208,7 +208,7 @@ textarea { resize: vertical; }
   .disclosure-label { font-size: 11px; }
   .admin-tabs { overflow-x: auto; }
   .admin-tab { flex: 0 0 auto; padding-inline: 12px; }
-  .daily-section-heading { align-items: stretch; }
+  .daily-section-heading, .customers-section-heading { align-items: stretch; }
   .date-picker-controls { display: grid; grid-template-columns: 1fr 1fr; align-items: end; }
   .date-field { grid-column: 1 / -1; }
   .daily-reservation-row { grid-template-columns: 54px 1fr auto; gap: 10px; }
@@ -225,9 +225,35 @@ textarea { resize: vertical; }
   .reservation-row { grid-template-columns: 1fr auto; gap: 8px; }
   .reservation-customer, .reservation-code { grid-column: 1 / -1; }
   .reservation-row .button { grid-column: 1 / -1; }
+  .customer-card-head, .customer-last-booking { align-items: stretch; flex-direction: column; }
+  .customer-actions { justify-content: space-between; }
+  .customer-history-row { grid-template-columns: 1fr; }
+  .customer-pagination { justify-content: space-between; gap: 8px; }
   .footer { width: calc(100% - 28px); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+
+.customers-panel { margin-top: 14px; }
+.customer-list-heading { margin-bottom: 10px; color: var(--muted); font-size: 13px; }
+.customer-list { display: grid; gap: 10px; }
+.customer-card { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.customer-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.customer-primary { min-width: 0; display: grid; gap: 5px; }
+.customer-primary strong { font: 700 18px/1.2 var(--display); }
+.customer-contact, .customer-created { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.customer-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 10px; }
+.customer-booking-count { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.customer-last-booking { margin-top: 14px; padding-top: 12px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); }
+.customer-last-booking > div { display: grid; gap: 4px; }
+.customer-last-booking strong { font-size: 13px; }
+.customer-last-booking span, .customer-last-booking p { margin: 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.customer-history { margin-top: 14px; padding-top: 14px; display: grid; gap: 8px; border-top: 1px solid var(--line); }
+.customer-history-row { padding: 12px; display: grid; grid-template-columns: minmax(130px, .7fr) minmax(180px, 1fr) minmax(120px, .8fr); gap: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--paper) 40%, var(--card)); }
+.customer-history-row > div { min-width: 0; display: grid; align-content: start; gap: 4px; }
+.customer-history-row strong { font-size: 13px; }
+.customer-history-row span, .customer-history-row p { margin: 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.customer-pagination { margin-top: 14px; display: flex; align-items: center; justify-content: center; gap: 14px; }
+.customer-pagination span { color: var(--muted); font-size: 13px; }
 
 .categories-panel { margin-top: 14px; }
 .category-form { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
