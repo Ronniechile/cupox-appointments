@@ -62,7 +62,7 @@ export async function verifyTurnstile(token: string, expectedAction: string) {
       .map((hostname) => hostname.trim().toLowerCase())
       .filter(Boolean),
   );
-  if (!secret || !token || token.length > 2048 || expectedHostnames.size === 0) return false;
+  if (!secret || !token || token.length > 2048) return false;
 
   try {
     const body = new URLSearchParams({ secret, response: token });
