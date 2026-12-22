@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --env-file-if-exists=/vercel/share/.env.project --env-file-if-exists=.env.development.local $(command -v npx) --yes netlify-cli dev",
+    "dev": "node --env-file-if-exists=/vercel/share/.env.project --env-file-if-exists=.env.development.local $(command -v npx) --yes netlify-cli dev --port 3999",
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit"
   },
