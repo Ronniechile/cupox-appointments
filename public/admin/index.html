@@ -93,11 +93,12 @@
       </section>
       <section id="customers-panel" class="workspace customers-panel" role="tabpanel" aria-labelledby="customers-tab" hidden>
         <div class="section-heading customers-section-heading">
-          <div><p class="eyebrow">Directorio</p><h2>Clientes</h2><p>El plan corresponde al negocio de la reserva más reciente del cliente.</p></div>
-          <label class="search-field"><span class="sr-only">Buscar clientes por nombre, correo o teléfono</span><input id="customer-search" type="search" placeholder="Buscar nombre, correo o teléfono" autocomplete="off" /></label>
+          <div><p class="eyebrow">Cuentas</p><h2>Clientes</h2><p>Todos los negocios registrados, aunque todavía no tengan reservas.</p></div>
+          <label class="search-field"><span class="sr-only">Buscar negocio, dueño o correo</span><input id="customer-search" type="search" placeholder="Buscar negocio, dueño o correo" autocomplete="off" /></label>
         </div>
         <div class="customer-tools">
-          <label class="plan-filter"><span class="sr-only">Filtrar clientes por plan</span><select id="customer-plan-filter"><option value="all">Todos los planes</option><option value="premium">Premium</option><option value="free">Free</option></select></label>
+          <label class="plan-filter"><span class="sr-only">Filtrar cuentas por plan</span><select id="customer-plan-filter"><option value="all">Todos los planes</option><option value="premium">Premium</option><option value="free">Free</option></select></label>
+          <label class="plan-filter"><span class="sr-only">Filtrar cuentas por reservas</span><select id="customer-booking-filter"><option value="all">Con y sin reservas</option><option value="with">Con reservas</option><option value="without">Sin reservas</option></select></label>
           <div class="customer-view-tabs" role="tablist" aria-label="Vista de clientes">
             <button class="customer-view-tab" id="customer-cards-tab" type="button" role="tab" aria-selected="true" aria-controls="customer-cards-view">Tarjetas</button>
             <button class="customer-view-tab" id="customer-table-tab" type="button" role="tab" aria-selected="false" aria-controls="customer-table-view" tabindex="-1">Lista tipo Excel</button>
@@ -110,7 +111,7 @@
         <div class="customer-list-heading"><span id="customer-result-count" role="status" aria-live="polite"></span></div>
         <div id="customer-cards-view" role="tabpanel" aria-labelledby="customer-cards-tab"><div id="customer-list" class="customer-list" aria-live="polite" aria-busy="false"></div></div>
         <div id="customer-table-view" role="tabpanel" aria-labelledby="customer-table-tab" hidden>
-          <div class="customer-table-scroll"><table class="customer-table"><thead><tr><th scope="col">Nombre</th><th scope="col">Correo</th><th scope="col">Teléfono</th><th scope="col">Plan</th><th scope="col">Reservas</th><th scope="col">Última reserva</th><th scope="col">Negocio</th><th scope="col">Servicio</th></tr></thead><tbody id="customer-table-body"></tbody></table></div>
+          <div class="customer-table-scroll"><table class="customer-table"><thead><tr><th scope="col">Negocio</th><th scope="col">Dueño</th><th scope="col">Correo</th><th scope="col">Plan</th><th scope="col">Estado</th><th scope="col">Reservas</th><th scope="col">Última reserva</th><th scope="col">Cuenta creada</th></tr></thead><tbody id="customer-table-body"></tbody></table></div>
         </div>
         <nav class="customer-pagination" aria-label="Páginas de clientes">
           <button class="button button-light button-small" id="customers-previous" type="button" disabled>Anterior</button>

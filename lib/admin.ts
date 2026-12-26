@@ -271,79 +271,81 @@ async function customersApi(request: Request, path: string) {
     const pageSize = isExport ? 500 : CUSTOMER_PAGE_SIZE;
     const search = text(url.searchParams.get("search")).slice(0, 80);
     const plan = url.searchParams.get("plan") ?? "all";
+    const bookings = url.searchParams.get("bookings") ?? "all";
     if (!new Set(["all", "free", "premium"]).has(plan)) return error(400, "El filtro de plan no es válido.");
+    if (!new Set(["all", "with", "without"]).has(bookings)) return error(400, "El filtro de reservas no es válido.");
     const pattern = `%${search}%`;
     const searchCondition = search
-      ? sql<boolean>`bool_or(
-          ${appointments.customerName} ilike ${pattern}
-          or ${appointments.customerEmail} ilike ${pattern}
-          or ${appointments.customerPhone} ilike ${pattern}
-        )`
+      ? sql<boolean>`(${businesses.name} ilike ${pattern} or ${businesses.sectorLabel} ilike ${pattern} or ${authUsers.name} ilike ${pattern} or ${authUsers.email} ilike ${pattern})`
       : undefined;
-    const planCondition = plan !== "all"
-      ? sql<boolean>`(array_agg(${businesses.plan} order by ${appointments.createdAt} desc, ${appointments.id} desc))[1] = ${plan}`
-      : undefined;
+    const planCondition = plan !== "all" ? eq(businesses.plan, plan) : undefined;
+    const bookingCondition = bookings === "with"
+      ? sql<boolean>`count(${appointments.id}) > 0`
+      : bookings === "without"
+        ? sql<boolean>`count(${appointments.id}) = 0`
+        : undefined;
 
-    const customerGroups = await db
+    const businessGroups = await db
       .select({
-        customerEmail: appointments.customerEmail,
-        totalBookings: sql<number>`count(*)::int`,
-        firstBookingAt: sql<Date>`min(${appointments.createdAt})`,
+        businessId: businesses.id,
+        businessName: businesses.name,
+        ownerName: authUsers.name,
+        ownerEmail: authUsers.email,
+        businessPlan: businesses.plan,
+        businessStatus: businesses.status,
+        businessCreatedAt: businesses.createdAt,
+        totalBookings: sql<number>`count(${appointments.id})::int`,
       })
-      .from(appointments)
-      .leftJoin(businesses, eq(appointments.businessId, businesses.id))
-      .groupBy(appointments.customerEmail)
-      .having(and(searchCondition, planCondition))
-      .orderBy(desc(sql`min(${appointments.createdAt})`), desc(appointments.customerEmail))
+      .from(businesses)
+      .leftJoin(authUsers, eq(businesses.ownerUserId, authUsers.id))
+      .leftJoin(appointments, eq(appointments.businessId, businesses.id))
+      .where(and(searchCondition, planCondition))
+      .groupBy(businesses.id, authUsers.id)
+      .having(bookingCondition)
+      .orderBy(desc(businesses.createdAt), asc(businesses.name))
       .limit(pageSize + 1)
       .offset(offset);
 
-    const hasMore = customerGroups.length > pageSize;
-    const page = customerGroups.slice(0, pageSize);
+    const hasMore = businessGroups.length > pageSize;
+    const page = businessGroups.slice(0, pageSize);
     if (!page.length) {
       return Response.json({ customers: [], hasMore: false, offset }, { headers: NO_STORE });
     }
 
     const latestAppointments = await db
-      .selectDistinctOn([appointments.customerEmail], {
-        customerEmail: appointments.customerEmail,
-        customerName: appointments.customerName,
-        customerPhone: appointments.customerPhone,
-        lastBookingAt: appointments.createdAt,
+      .selectDistinctOn([appointments.businessId], {
+        businessId: appointments.businessId,
         lastBookingDate: appointments.date,
         startMinute: appointments.startMinute,
         lastBookingStatus: appointments.status,
         lastBookingNotes: appointments.notes,
-        businessName: businesses.name,
-        businessPlan: businesses.plan,
         serviceName: services.name,
       })
       .from(appointments)
-      .leftJoin(businesses, eq(appointments.businessId, businesses.id))
       .leftJoin(services, eq(appointments.serviceId, services.id))
-      .where(inArray(appointments.customerEmail, page.map((customer) => customer.customerEmail)))
-      .orderBy(appointments.customerEmail, desc(appointments.createdAt), desc(appointments.id));
+      .where(inArray(appointments.businessId, page.map((business) => business.businessId)))
+      .orderBy(appointments.businessId, desc(appointments.createdAt), desc(appointments.id));
 
-    const latestByEmail = new Map(latestAppointments.map((appointment) => [appointment.customerEmail, appointment]));
-    const customers = page.flatMap((customer) => {
-      const latest = latestByEmail.get(customer.customerEmail);
-      return latest
-        ? [{
-            ...latest,
-            totalBookings: Number(customer.totalBookings),
-            firstBookingAt: customer.firstBookingAt,
-            lastBookingDate: String(latest.lastBookingDate),
-            lastBookingTime: toHHMM(latest.startMinute),
-          }]
-        : [];
+    const latestByBusinessId = new Map(latestAppointments.map((appointment) => [appointment.businessId, appointment]));
+    const customers = page.map((business) => {
+      const latest = latestByBusinessId.get(business.businessId);
+      return {
+        ...business,
+        totalBookings: Number(business.totalBookings),
+        lastBookingDate: latest ? String(latest.lastBookingDate) : null,
+        lastBookingTime: latest ? toHHMM(latest.startMinute) : null,
+        lastBookingStatus: latest?.lastBookingStatus ?? null,
+        lastBookingNotes: latest?.lastBookingNotes ?? null,
+        serviceName: latest?.serviceName ?? null,
+      };
     });
 
     return Response.json({ customers, hasMore, offset }, { headers: NO_STORE });
   }
 
   if (path === "/api/admin/customers/history") {
-    const email = normalizeEmail(text(url.searchParams.get("email")));
-    if (!isEmail(email) || email.length > 120) return error(400, "El correo del cliente no es válido.");
+    const businessId = text(url.searchParams.get("businessId"));
+    if (!businessId || businessId.length > 120) return error(400, "La cuenta de negocio no es válida.");
 
     const history = await db
       .select({
@@ -362,7 +364,7 @@ async function customersApi(request: Request, path: string) {
       .from(appointments)
       .leftJoin(businesses, eq(appointments.businessId, businesses.id))
       .leftJoin(services, eq(appointments.serviceId, services.id))
-      .where(eq(appointments.customerEmail, email))
+      .where(eq(appointments.businessId, businessId))
       .orderBy(desc(appointments.createdAt), desc(appointments.id));
 
     return Response.json({
