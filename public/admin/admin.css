@@ -96,7 +96,7 @@ textarea { resize: vertical; }
 .usage-panel { margin-top: 14px; }
 .usage-section-heading { align-items: center; }
 #usage-period { min-width: 170px; min-height: 42px; }
-.usage-kpis { margin: 18px 0 24px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.usage-kpis { margin: 18px 0 24px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .usage-kpi { min-height: 142px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--paper) 35%, var(--card)); }
 .usage-kpi-label { color: var(--muted); font-size: 13px; font-weight: 600; }
 .usage-kpi-value { font: 700 clamp(30px, 4vw, 44px)/1 var(--mono); letter-spacing: -.06em; }
