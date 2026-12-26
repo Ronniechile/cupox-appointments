@@ -120,6 +120,9 @@ function renderUsage(data) {
   const days = Number(data.days) || 30;
   const bookings = data.bookings || {};
   const businesses = data.businesses || {};
+  const totalBookings = Number(bookings.total) || 0;
+  const cancelledBookings = Number(bookings.cancelled) || 0;
+  const cancellationRate = totalBookings ? `${((cancelledBookings / totalBookings) * 100).toFixed(1).replace(".", ",")}%` : "—";
   const dayRows = Array.isArray(data.byDay) ? data.byDay : [];
   const topBusinesses = Array.isArray(data.topBusinesses) ? data.topBusinesses : [];
   const peak = Math.max(1, ...dayRows.map((row) => Number(row.count) || 0));
@@ -133,7 +136,8 @@ function renderUsage(data) {
   }).join("")}</div>` : '<p class="empty-state">Todavía no hay reservas creadas en este período.</p>';
   const topList = topBusinesses.length ? `<ol class="usage-top-list">${topBusinesses.map((business) => `<li><span>${escapeHTML(business.name)}</span><strong>${Number(business.count) || 0}</strong></li>`).join("")}</ol>` : '<p class="empty-state">Sin actividad de reservas para mostrar.</p>';
   content.innerHTML = `<div class="usage-kpis">
-    <article class="usage-kpi"><span class="usage-kpi-label">Reservas creadas</span><strong class="usage-kpi-value">${Number(bookings.total) || 0}</strong><span class="usage-kpi-note">En los últimos ${days} días; considera también las canceladas.</span></article>
+    <article class="usage-kpi"><span class="usage-kpi-label">Reservas creadas</span><strong class="usage-kpi-value">${totalBookings}</strong><span class="usage-kpi-note">En los últimos ${days} días; considera también las canceladas.</span></article>
+    <article class="usage-kpi"><span class="usage-kpi-label">Tasa de cancelación</span><strong class="usage-kpi-value">${cancellationRate}</strong><span class="usage-kpi-note">${cancelledBookings} de ${totalBookings} reservas creadas en los últimos ${days} días.</span></article>
     <article class="usage-kpi"><span class="usage-kpi-label">Negocios activos con reservas</span><strong class="usage-kpi-value">${Number(bookings.activeBusinesses) || 0}</strong><span class="usage-kpi-note">De ${Number(businesses.active) || 0} negocios activos en total.</span></article>
     <article class="usage-kpi"><span class="usage-kpi-label">Clientes únicos</span><strong class="usage-kpi-value">${Number(bookings.uniqueCustomers) || 0}</strong><span class="usage-kpi-note">Correos distintos que reservaron durante el período.</span></article>
     <article class="usage-kpi"><span class="usage-kpi-label">Nuevos negocios</span><strong class="usage-kpi-value">${Number(businesses.newInPeriod) || 0}</strong><span class="usage-kpi-note">De ${Number(businesses.total) || 0} negocios registrados en total.</span></article>
