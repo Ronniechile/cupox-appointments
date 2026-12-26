@@ -6,6 +6,7 @@
   --muted: color-mix(in srgb, var(--ink) 76%, var(--paper));
   --accent: #b83243;
   --success: #21684c;
+  --warning: #946200;
   --lilac: #6d4fc2;
   --lilac-soft: #ebe5fa;
   --line: color-mix(in srgb, var(--ink) 16%, transparent);
@@ -21,6 +22,7 @@
   --ink: #e6edf4;
   --accent: #e87682;
   --success: #70c999;
+  --warning: #e3b341;
   --lilac: #b9a3f2;
   --lilac-soft: #34294f;
   --line: color-mix(in srgb, var(--ink) 18%, transparent);
@@ -104,6 +106,7 @@ textarea { resize: vertical; }
 .daily-reservation-row { padding: 14px 12px; display: grid; grid-template-columns: 72px minmax(150px, 1fr) minmax(160px, .9fr) auto minmax(100px, .7fr) auto; align-items: center; gap: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
 .daily-reservation-row.is-confirmed { border-color: color-mix(in srgb, var(--success) 30%, var(--line)); background: color-mix(in srgb, var(--success) 6%, var(--card)); }
 .daily-reservation-row.is-cancelled { border-color: color-mix(in srgb, var(--accent) 30%, var(--line)); background: color-mix(in srgb, var(--accent) 6%, var(--card)); }
+.daily-reservation-row.is-expired, .reservation-row.is-expired { border-color: color-mix(in srgb, var(--warning) 35%, var(--line)); background: color-mix(in srgb, var(--warning) 7%, var(--card)); }
 .daily-reservation-time { color: var(--accent); font: 600 18px/1 var(--mono); }
 .daily-reservation-row.is-confirmed .daily-reservation-time { color: var(--success); }
 .daily-reservation-main, .daily-reservation-business { min-width: 0; display: grid; gap: 3px; }
@@ -160,6 +163,7 @@ textarea { resize: vertical; }
 .status-label::before { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--muted); content: ""; }
 .status-label.confirmed { border-color: color-mix(in srgb, var(--success) 32%, transparent); background: color-mix(in srgb, var(--success) 10%, var(--card)); color: var(--success); }
 .status-label.cancelled { border-color: color-mix(in srgb, var(--accent) 32%, transparent); background: color-mix(in srgb, var(--accent) 10%, var(--card)); color: var(--accent); }
+.status-label.expired { border-color: color-mix(in srgb, var(--warning) 42%, transparent); background: color-mix(in srgb, var(--warning) 13%, var(--card)); color: var(--warning); }
 .status-label.confirmed::before { background: var(--success); }
 .status-label.cancelled::before { background: var(--accent); }
 .empty-state { padding: 28px 18px; color: var(--muted); text-align: center; }

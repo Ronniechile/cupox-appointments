@@ -16,13 +16,19 @@ import {
 import { auth } from "./auth.js";
 import { findBusiness, findCategory, findService, listCategories, type Business } from "./catalog.js";
 import { error, isEmail, isUniqueViolation, newCode, normalizeEmail } from "./appointments.js";
-import { isSlotBookable, isValidDate, toHHMM, toMinutes } from "./schedule.js";
+import { isSlotBookable, isValidDate, nowIn, toHHMM, toMinutes } from "./schedule.js";
 
 const NO_STORE = { "cache-control": "no-store" };
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 const plans = new Set(["free", "premium"]);
 const statuses = new Set(["active", "inactive"]);
 const CUSTOMER_PAGE_SIZE = 25;
+
+function adminAppointmentStatus(status: string, date: string, startMinute: number, durationMinutes: number, timezone: string) {
+  if (status !== "confirmed") return status;
+  const now = nowIn(timezone || "America/Santiago");
+  return date < now.date || (date === now.date && startMinute + durationMinutes <= now.minute) ? "expired" : status;
+}
 
 type BusinessFields = Partial<Pick<BusinessRow, "name" | "sector" | "sectorLabel" | "tagline" | "address" | "timezone" | "plan" | "status">>;
 type ServiceFields = Partial<Pick<ServiceRow, "name" | "description" | "durationMinutes" | "priceCLP" | "active">>;
@@ -209,6 +215,7 @@ async function adminSnapshot() {
         createdAt: appointments.createdAt,
         businessName: businesses.name,
         businessPlan: businesses.plan,
+        businessTimezone: businesses.timezone,
         serviceName: services.name,
       })
       .from(appointments)
@@ -247,6 +254,7 @@ async function adminSnapshot() {
         ...appointment,
         date: String(appointment.date),
         time: toHHMM(appointment.startMinute),
+        status: adminAppointmentStatus(appointment.status, String(appointment.date), appointment.startMinute, appointment.durationMinutes, appointment.businessTimezone ?? "America/Santiago"),
       })),
       counts: {
         businesses: Number(businessTotals[0]?.count ?? 0),
@@ -317,12 +325,15 @@ async function customersApi(request: Request, path: string) {
         businessId: appointments.businessId,
         lastBookingDate: appointments.date,
         startMinute: appointments.startMinute,
+        durationMinutes: appointments.durationMinutes,
         lastBookingStatus: appointments.status,
+        businessTimezone: businesses.timezone,
         lastBookingNotes: appointments.notes,
         serviceName: services.name,
       })
       .from(appointments)
       .leftJoin(services, eq(appointments.serviceId, services.id))
+      .leftJoin(businesses, eq(appointments.businessId, businesses.id))
       .where(inArray(appointments.businessId, page.map((business) => business.businessId)))
       .orderBy(appointments.businessId, desc(appointments.createdAt), desc(appointments.id));
 
@@ -334,7 +345,7 @@ async function customersApi(request: Request, path: string) {
         totalBookings: Number(business.totalBookings),
         lastBookingDate: latest ? String(latest.lastBookingDate) : null,
         lastBookingTime: latest ? toHHMM(latest.startMinute) : null,
-        lastBookingStatus: latest?.lastBookingStatus ?? null,
+        lastBookingStatus: latest ? adminAppointmentStatus(latest.lastBookingStatus, String(latest.lastBookingDate), latest.startMinute, latest.durationMinutes, latest.businessTimezone ?? "America/Santiago") : null,
         lastBookingNotes: latest?.lastBookingNotes ?? null,
         serviceName: latest?.serviceName ?? null,
       };
@@ -359,6 +370,7 @@ async function customersApi(request: Request, path: string) {
         createdAt: appointments.createdAt,
         cancelledAt: appointments.cancelledAt,
         businessName: businesses.name,
+        businessTimezone: businesses.timezone,
         serviceName: services.name,
       })
       .from(appointments)
@@ -372,6 +384,7 @@ async function customersApi(request: Request, path: string) {
         ...appointment,
         date: String(appointment.date),
         time: toHHMM(appointment.startMinute),
+        status: adminAppointmentStatus(appointment.status, String(appointment.date), appointment.startMinute, appointment.durationMinutes, appointment.businessTimezone ?? "America/Santiago"),
       })),
     }, { headers: NO_STORE });
   }
