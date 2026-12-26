@@ -4,7 +4,7 @@ const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (character
 const currency = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
 const sectorName = (id) => (state.snapshot?.categories || []).find((category) => category.id === id)?.name;
 const localISODate = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-const state = { snapshot: null, email: "", editingBusinessId: null, serviceBusinessId: null, editingServiceId: null, pendingConfirm: null, businessSearch: "", businessPlanFilter: "premium", expandedBusinesses: new Set(), expandedServices: new Set(), activeTab: "businesses", selectedDate: localISODate(), customers: [], customerOffset: 0, customerSearch: "", customerPlanFilter: "all", customerView: "cards", customerHasMore: false, customerLoading: false, customerRequestId: 0, customerSearchTimer: null, expandedCustomerEmail: "", customerHistoryEmail: "", customerHistory: [], customerHistoryError: "" };
+const state = { snapshot: null, email: "", editingBusinessId: null, serviceBusinessId: null, editingServiceId: null, pendingConfirm: null, businessSearch: "", businessPlanFilter: "premium", expandedBusinesses: new Set(), expandedServices: new Set(), activeTab: "businesses", selectedDate: localISODate(), customers: [], customerOffset: 0, customerSearch: "", customerPlanFilter: "all", customerBookingFilter: "all", customerView: "cards", customerHasMore: false, customerLoading: false, customerRequestId: 0, customerSearchTimer: null, expandedBusinessId: "", customerHistoryBusinessId: "", customerHistory: [], customerHistoryError: "" };
 
 async function api(path, options = {}) {
   const headers = new Headers(options.headers || {});
@@ -130,8 +130,8 @@ function formatTimestamp(value) {
 
 function renderCustomerHistory() {
   if (state.customerHistoryError) return `<p class="empty-state" role="alert">${escapeHTML(state.customerHistoryError)}</p>`;
-  if (state.customerHistoryEmail !== state.expandedCustomerEmail) return '<p class="empty-state">Cargando historial…</p>';
-  if (!state.customerHistory.length) return '<p class="empty-state">Este cliente aún no tiene reservas.</p>';
+  if (state.customerHistoryBusinessId !== state.expandedBusinessId) return '<p class="empty-state">Cargando reservas…</p>';
+  if (!state.customerHistory.length) return '<p class="empty-state">Este negocio aún no tiene reservas.</p>';
   return state.customerHistory.map((appointment) => `<article class="customer-history-row ${appointment.status === "confirmed" ? "is-confirmed" : "is-cancelled"}">
     <div><strong>${escapeHTML(formatDate(appointment.date, appointment.time))}</strong><span class="status-label ${appointment.status === "confirmed" ? "confirmed" : "cancelled"}">${appointment.status === "confirmed" ? "Confirmada" : "Cancelada"}</span></div>
     <div><strong>${escapeHTML(appointment.businessName || "Negocio")} · ${escapeHTML(appointment.serviceName || "Servicio")}</strong><span>${Number(appointment.durationMinutes)} min · Código ${escapeHTML(appointment.code)} · Creada ${escapeHTML(formatTimestamp(appointment.createdAt))}</span></div>
@@ -145,67 +145,67 @@ function renderCustomers() {
   const start = customers.length ? state.customerOffset + 1 : 0;
   const end = state.customerOffset + customers.length;
   $("#customer-result-count").textContent = customers.length
-    ? `Clientes ${start}–${end}${state.customerHasMore ? " · hay más resultados" : ""}`
-    : state.customerSearch ? "Sin resultados" : "0 clientes";
+    ? `Negocios ${start}–${end}${state.customerHasMore ? " · hay más resultados" : ""}`
+    : state.customerSearch ? "Sin resultados" : "0 negocios";
   $("#customers-page-label").textContent = customers.length ? `${start}–${end}` : "0";
   $("#customers-previous").disabled = state.customerOffset === 0 || state.customerLoading;
   $("#customers-next").disabled = !state.customerHasMore || state.customerLoading;
   list.setAttribute("aria-busy", String(state.customerLoading));
 
   if (!customers.length) {
-    list.innerHTML = `<p class="empty-state">${state.customerSearch ? "No encontramos clientes con esa búsqueda." : "Aún no hay clientes con reservas."}</p>`;
-    $("#customer-table-body").innerHTML = `<tr><td class="customer-table-empty" colspan="8">No hay clientes para mostrar.</td></tr>`;
+    list.innerHTML = `<p class="empty-state">${state.customerSearch ? "No encontramos negocios con esa búsqueda." : "No hay negocios que coincidan con los filtros."}</p>`;
+    $("#customer-table-body").innerHTML = `<tr><td class="customer-table-empty" colspan="8">No hay negocios para mostrar.</td></tr>`;
     return;
   }
 
   list.innerHTML = customers.map((customer, index) => {
-    const email = String(customer.customerEmail || "");
-    const expanded = state.expandedCustomerEmail === email;
-    const status = customer.lastBookingStatus === "confirmed" ? "Confirmada" : "Cancelada";
+    const businessId = String(customer.businessId || "");
+    const expanded = state.expandedBusinessId === businessId;
+    const bookingCount = Number(customer.totalBookings);
     const plan = customer.businessPlan === "premium" ? "Premium" : customer.businessPlan === "free" ? "Free" : "Sin plan";
+    const owner = customer.ownerName || "Sin usuario asociado";
+    const lastBooking = customer.lastBookingDate
+      ? `<div class="customer-last-booking"><div><strong>Última reserva · ${escapeHTML(formatDate(customer.lastBookingDate, customer.lastBookingTime))}</strong><span>${escapeHTML(customer.serviceName || "Servicio")}</span></div><span class="status-label ${customer.lastBookingStatus === "confirmed" ? "confirmed" : "cancelled"}">${customer.lastBookingStatus === "confirmed" ? "Confirmada" : "Cancelada"}</span>${customer.lastBookingNotes ? `<p>Comentario: ${escapeHTML(customer.lastBookingNotes)}</p>` : ""}</div>`
+      : `<div class="customer-last-booking"><strong>Sin reservas todavía</strong></div>`;
     return `<article class="customer-card">
       <div class="customer-card-head">
         <div class="customer-primary">
-          <strong>${escapeHTML(customer.customerName || "Cliente sin nombre")}</strong>
-          <span class="customer-contact">${escapeHTML(email)}${customer.customerPhone ? ` · ${escapeHTML(customer.customerPhone)}` : ""}</span>
-          <span class="customer-created">Cliente desde ${escapeHTML(formatTimestamp(customer.firstBookingAt))}</span>
+          <strong>${escapeHTML(customer.businessName || "Negocio sin nombre")}</strong>
+          <span class="customer-contact">${escapeHTML(owner)} · ${escapeHTML(customer.ownerEmail || "Sin correo asociado")}</span>
+          <span class="customer-created">Cuenta creada ${escapeHTML(formatTimestamp(customer.businessCreatedAt))} · ${customer.businessStatus === "active" ? "Activa" : "Inactiva"}</span>
         </div>
         <div class="customer-actions">
           <span class="plan-badge">${plan}</span>
-          <span class="customer-booking-count">${Number(customer.totalBookings)} ${Number(customer.totalBookings) === 1 ? "reserva" : "reservas"}</span>
-          <button class="button button-light button-small" type="button" data-customer-history="${escapeHTML(email)}" aria-expanded="${expanded}" aria-controls="customer-history-${index}">${expanded ? "Ocultar historial" : "Ver historial"}</button>
+          <span class="customer-booking-count">${bookingCount} ${bookingCount === 1 ? "reserva" : "reservas"}</span>
+          ${bookingCount ? `<button class="button button-light button-small" type="button" data-customer-history="${escapeHTML(businessId)}" aria-expanded="${expanded}" aria-controls="customer-history-${index}">${expanded ? "Ocultar reservas" : "Ver reservas"}</button>` : ""}
         </div>
       </div>
-      <div class="customer-last-booking">
-        <div><strong>Última reserva · ${escapeHTML(formatDate(customer.lastBookingDate, customer.lastBookingTime))}</strong><span>${escapeHTML(customer.businessName || "Negocio")} · ${escapeHTML(customer.serviceName || "Servicio")}</span></div>
-        <span class="status-label ${customer.lastBookingStatus === "confirmed" ? "confirmed" : "cancelled"}">${status}</span>
-        ${customer.lastBookingNotes ? `<p>Comentario: ${escapeHTML(customer.lastBookingNotes)}</p>` : ""}
-      </div>
-      <div id="customer-history-${index}" class="customer-history" ${expanded ? "" : "hidden"}>${expanded ? renderCustomerHistory() : ""}</div>
+      ${lastBooking}
+      ${bookingCount ? `<div id="customer-history-${index}" class="customer-history" ${expanded ? "" : "hidden"}>${expanded ? renderCustomerHistory() : ""}</div>` : ""}
     </article>`;
   }).join("");
 
   const tableBody = $("#customer-table-body");
-  tableBody.innerHTML = customers.length ? customers.map((customer) => {
+  tableBody.innerHTML = customers.map((customer) => {
     const plan = customer.businessPlan === "premium" ? "Premium" : customer.businessPlan === "free" ? "Free" : "Sin plan";
     return `<tr>
-      <td>${escapeHTML(customer.customerName || "Cliente sin nombre")}</td>
-      <td>${escapeHTML(customer.customerEmail)}</td>
-      <td>${escapeHTML(customer.customerPhone || "—")}</td>
+      <td>${escapeHTML(customer.businessName || "Negocio sin nombre")}</td>
+      <td>${escapeHTML(customer.ownerName || "Sin usuario asociado")}</td>
+      <td>${escapeHTML(customer.ownerEmail || "—")}</td>
       <td><span class="plan-badge">${plan}</span></td>
+      <td>${customer.businessStatus === "active" ? "Activo" : "Inactivo"}</td>
       <td>${Number(customer.totalBookings)}</td>
-      <td>${escapeHTML(formatDate(customer.lastBookingDate, customer.lastBookingTime))}</td>
-      <td>${escapeHTML(customer.businessName || "—")}</td>
-      <td>${escapeHTML(customer.serviceName || "—")}</td>
+      <td>${escapeHTML(customer.lastBookingDate ? formatDate(customer.lastBookingDate, customer.lastBookingTime) : "—")}</td>
+      <td>${escapeHTML(formatTimestamp(customer.businessCreatedAt))}</td>
     </tr>`;
-  }).join("") : `<tr><td class="customer-table-empty" colspan="8">No hay clientes para mostrar.</td></tr>`;
+  }).join("");
 }
 
 async function loadCustomers({ reset = false } = {}) {
   if (reset) {
     state.customerOffset = 0;
-    state.expandedCustomerEmail = "";
-    state.customerHistoryEmail = "";
+    state.expandedBusinessId = "";
+    state.customerHistoryBusinessId = "";
     state.customerHistory = [];
     state.customerHistoryError = "";
   }
@@ -214,7 +214,7 @@ async function loadCustomers({ reset = false } = {}) {
   renderCustomers();
   setFeedback($("#customers-feedback"), "Cargando clientes…");
   try {
-    const params = new URLSearchParams({ offset: String(state.customerOffset), search: state.customerSearch, plan: state.customerPlanFilter });
+    const params = new URLSearchParams({ offset: String(state.customerOffset), search: state.customerSearch, plan: state.customerPlanFilter, bookings: state.customerBookingFilter });
     const result = await api(`/api/admin/customers?${params}`);
     if (requestId !== state.customerRequestId) return;
     state.customers = Array.isArray(result.customers) ? result.customers : [];
@@ -249,16 +249,16 @@ function setCustomerView(view) {
 }
 
 const customerExportColumns = [
-  ["Nombre", (customer) => customer.customerName || ""],
-  ["Correo", (customer) => customer.customerEmail || ""],
-  ["Teléfono", (customer) => customer.customerPhone || ""],
+  ["Negocio", (customer) => customer.businessName || ""],
+  ["Dueño", (customer) => customer.ownerName || "Sin usuario asociado"],
+  ["Correo del dueño", (customer) => customer.ownerEmail || ""],
   ["Plan", (customer) => customer.businessPlan === "premium" ? "Premium" : customer.businessPlan === "free" ? "Free" : "Sin plan"],
+  ["Estado", (customer) => customer.businessStatus === "active" ? "Activo" : "Inactivo"],
   ["Reservas", (customer) => Number(customer.totalBookings)],
-  ["Cliente desde", (customer) => formatTimestamp(customer.firstBookingAt)],
   ["Fecha última reserva", (customer) => customer.lastBookingDate || ""],
   ["Hora última reserva", (customer) => customer.lastBookingTime || ""],
-  ["Negocio", (customer) => customer.businessName || ""],
-  ["Servicio", (customer) => customer.serviceName || ""],
+  ["Servicio última reserva", (customer) => customer.serviceName || ""],
+  ["Cuenta creada", (customer) => formatTimestamp(customer.businessCreatedAt)],
 ];
 
 function safeSpreadsheetText(value) {
@@ -285,7 +285,7 @@ function downloadCustomerFile(customers, format) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = `clientes-${state.customerPlanFilter}.${format}`;
+  anchor.download = `negocios-${state.customerPlanFilter}-${state.customerBookingFilter}.${format}`;
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
@@ -300,7 +300,7 @@ async function exportCustomers(format, button) {
     let offset = 0;
     let hasMore = true;
     while (hasMore) {
-      const params = new URLSearchParams({ offset: String(offset), search: state.customerSearch, plan: state.customerPlanFilter, export: "1" });
+      const params = new URLSearchParams({ offset: String(offset), search: state.customerSearch, plan: state.customerPlanFilter, bookings: state.customerBookingFilter, export: "1" });
       const result = await api(`/api/admin/customers?${params}`);
       exported.push(...(Array.isArray(result.customers) ? result.customers : []));
       hasMore = Boolean(result.hasMore);
@@ -320,34 +320,34 @@ async function exportCustomers(format, button) {
   }
 }
 
-async function toggleCustomerHistory(email) {
-  if (state.expandedCustomerEmail === email) {
-    state.expandedCustomerEmail = "";
-    state.customerHistoryEmail = "";
+async function toggleCustomerHistory(businessId) {
+  if (state.expandedBusinessId === businessId) {
+    state.expandedBusinessId = "";
+    state.customerHistoryBusinessId = "";
     state.customerHistory = [];
     state.customerHistoryError = "";
     renderCustomers();
     return;
   }
 
-  state.expandedCustomerEmail = email;
-  state.customerHistoryEmail = "";
+  state.expandedBusinessId = businessId;
+  state.customerHistoryBusinessId = "";
   state.customerHistory = [];
   state.customerHistoryError = "";
   renderCustomers();
   try {
-    const params = new URLSearchParams({ email });
+    const params = new URLSearchParams({ businessId });
     const result = await api(`/api/admin/customers/history?${params}`);
-    if (state.expandedCustomerEmail !== email) return;
-    state.customerHistoryEmail = email;
+    if (state.expandedBusinessId !== businessId) return;
+    state.customerHistoryBusinessId = businessId;
     state.customerHistory = Array.isArray(result.appointments) ? result.appointments : [];
   } catch (error) {
-    if (state.expandedCustomerEmail !== email) return;
+    if (state.expandedBusinessId !== businessId) return;
     if (error.status === 401 || error.status === 403) {
       showLogin(error.message || "Esta cuenta no tiene acceso al panel administrativo.");
       return;
     }
-    state.customerHistoryError = error.message || "No pudimos cargar el historial.";
+    state.customerHistoryError = error.message || "No pudimos cargar las reservas.";
   }
   renderCustomers();
 }
@@ -613,9 +613,9 @@ $("#signout-button").addEventListener("click", async () => {
     state.customerRequestId += 1;
     state.customerLoading = false;
     state.customers = [];
-    state.expandedCustomerEmail = "";
+    state.expandedBusinessId = "";
     state.customerHistory = [];
-    state.customerHistoryEmail = "";
+    state.customerHistoryBusinessId = "";
     showLogin("Sesión cerrada.");
   }
 });
@@ -651,6 +651,11 @@ $("#customer-search").addEventListener("input", (event) => {
 
 $("#customer-plan-filter").addEventListener("change", (event) => {
   state.customerPlanFilter = event.currentTarget.value;
+  loadCustomers({ reset: true });
+});
+
+$("#customer-booking-filter").addEventListener("change", (event) => {
+  state.customerBookingFilter = event.currentTarget.value;
   loadCustomers({ reset: true });
 });
 
