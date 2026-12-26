@@ -234,8 +234,27 @@ textarea { resize: vertical; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
 
 .customers-panel { margin-top: 14px; }
+.customer-tools { margin-bottom: 14px; display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+.customer-tools .plan-filter select { min-height: 38px; }
+.customer-view-tabs, .customer-export-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.customer-view-tab { min-height: 36px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; font-weight: 700; }
+.customer-view-tab[aria-selected="true"] { border-color: var(--accent); color: var(--ink); background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
 .customer-list-heading { margin-bottom: 10px; color: var(--muted); font-size: 13px; }
 .customer-list { display: grid; gap: 10px; }
+.customer-table-scroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+.customer-table { width: 100%; border-collapse: collapse; color: var(--ink); font-size: 13px; white-space: nowrap; }
+.customer-table th, .customer-table td { padding: 11px 13px; border-bottom: 1px solid var(--line); text-align: left; }
+.customer-table th { position: sticky; top: 0; background: color-mix(in srgb, var(--paper) 65%, var(--card)); font-size: 12px; font-weight: 700; }
+.customer-table tbody tr:last-child td { border-bottom: 0; }
+.customer-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 5%, var(--card)); }
+.customer-table .plan-badge { display: inline-flex; }
+@media (max-width: 720px) {
+  .customer-tools { align-items: stretch; flex-direction: column; }
+  .customer-tools > *, .customer-export-actions { width: 100%; }
+  .customer-export-actions .button { flex: 1; }
+  .customer-view-tabs .customer-view-tab { flex: 1; }
+}
+.customer-table-empty { padding: 22px !important; color: var(--muted); text-align: center !important; }
 .customer-card { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
 .customer-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .customer-primary { min-width: 0; display: grid; gap: 5px; }

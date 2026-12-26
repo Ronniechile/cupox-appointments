@@ -4,7 +4,7 @@ const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (character
 const currency = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
 const sectorName = (id) => (state.snapshot?.categories || []).find((category) => category.id === id)?.name;
 const localISODate = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-const state = { snapshot: null, email: "", editingBusinessId: null, serviceBusinessId: null, editingServiceId: null, pendingConfirm: null, businessSearch: "", businessPlanFilter: "premium", expandedBusinesses: new Set(), expandedServices: new Set(), activeTab: "businesses", selectedDate: localISODate(), customers: [], customerOffset: 0, customerSearch: "", customerHasMore: false, customerLoading: false, customerRequestId: 0, customerSearchTimer: null, expandedCustomerEmail: "", customerHistoryEmail: "", customerHistory: [], customerHistoryError: "" };
+const state = { snapshot: null, email: "", editingBusinessId: null, serviceBusinessId: null, editingServiceId: null, pendingConfirm: null, businessSearch: "", businessPlanFilter: "premium", expandedBusinesses: new Set(), expandedServices: new Set(), activeTab: "businesses", selectedDate: localISODate(), customers: [], customerOffset: 0, customerSearch: "", customerPlanFilter: "all", customerView: "cards", customerHasMore: false, customerLoading: false, customerRequestId: 0, customerSearchTimer: null, expandedCustomerEmail: "", customerHistoryEmail: "", customerHistory: [], customerHistoryError: "" };
 
 async function api(path, options = {}) {
   const headers = new Headers(options.headers || {});
@@ -154,6 +154,7 @@ function renderCustomers() {
 
   if (!customers.length) {
     list.innerHTML = `<p class="empty-state">${state.customerSearch ? "No encontramos clientes con esa búsqueda." : "Aún no hay clientes con reservas."}</p>`;
+    $("#customer-table-body").innerHTML = `<tr><td class="customer-table-empty" colspan="8">No hay clientes para mostrar.</td></tr>`;
     return;
   }
 
@@ -161,6 +162,7 @@ function renderCustomers() {
     const email = String(customer.customerEmail || "");
     const expanded = state.expandedCustomerEmail === email;
     const status = customer.lastBookingStatus === "confirmed" ? "Confirmada" : "Cancelada";
+    const plan = customer.businessPlan === "premium" ? "Premium" : customer.businessPlan === "free" ? "Free" : "Sin plan";
     return `<article class="customer-card">
       <div class="customer-card-head">
         <div class="customer-primary">
@@ -169,6 +171,7 @@ function renderCustomers() {
           <span class="customer-created">Cliente desde ${escapeHTML(formatTimestamp(customer.firstBookingAt))}</span>
         </div>
         <div class="customer-actions">
+          <span class="plan-badge">${plan}</span>
           <span class="customer-booking-count">${Number(customer.totalBookings)} ${Number(customer.totalBookings) === 1 ? "reserva" : "reservas"}</span>
           <button class="button button-light button-small" type="button" data-customer-history="${escapeHTML(email)}" aria-expanded="${expanded}" aria-controls="customer-history-${index}">${expanded ? "Ocultar historial" : "Ver historial"}</button>
         </div>
@@ -181,6 +184,21 @@ function renderCustomers() {
       <div id="customer-history-${index}" class="customer-history" ${expanded ? "" : "hidden"}>${expanded ? renderCustomerHistory() : ""}</div>
     </article>`;
   }).join("");
+
+  const tableBody = $("#customer-table-body");
+  tableBody.innerHTML = customers.length ? customers.map((customer) => {
+    const plan = customer.businessPlan === "premium" ? "Premium" : customer.businessPlan === "free" ? "Free" : "Sin plan";
+    return `<tr>
+      <td>${escapeHTML(customer.customerName || "Cliente sin nombre")}</td>
+      <td>${escapeHTML(customer.customerEmail)}</td>
+      <td>${escapeHTML(customer.customerPhone || "—")}</td>
+      <td><span class="plan-badge">${plan}</span></td>
+      <td>${Number(customer.totalBookings)}</td>
+      <td>${escapeHTML(formatDate(customer.lastBookingDate, customer.lastBookingTime))}</td>
+      <td>${escapeHTML(customer.businessName || "—")}</td>
+      <td>${escapeHTML(customer.serviceName || "—")}</td>
+    </tr>`;
+  }).join("") : `<tr><td class="customer-table-empty" colspan="8">No hay clientes para mostrar.</td></tr>`;
 }
 
 async function loadCustomers({ reset = false } = {}) {
@@ -196,7 +214,7 @@ async function loadCustomers({ reset = false } = {}) {
   renderCustomers();
   setFeedback($("#customers-feedback"), "Cargando clientes…");
   try {
-    const params = new URLSearchParams({ offset: String(state.customerOffset), search: state.customerSearch });
+    const params = new URLSearchParams({ offset: String(state.customerOffset), search: state.customerSearch, plan: state.customerPlanFilter });
     const result = await api(`/api/admin/customers?${params}`);
     if (requestId !== state.customerRequestId) return;
     state.customers = Array.isArray(result.customers) ? result.customers : [];
@@ -216,6 +234,89 @@ async function loadCustomers({ reset = false } = {}) {
       state.customerLoading = false;
       renderCustomers();
     }
+  }
+}
+
+function setCustomerView(view) {
+  state.customerView = view;
+  const cardsSelected = view === "cards";
+  $("#customer-cards-tab").setAttribute("aria-selected", String(cardsSelected));
+  $("#customer-cards-tab").tabIndex = cardsSelected ? 0 : -1;
+  $("#customer-table-tab").setAttribute("aria-selected", String(!cardsSelected));
+  $("#customer-table-tab").tabIndex = cardsSelected ? -1 : 0;
+  $("#customer-cards-view").hidden = !cardsSelected;
+  $("#customer-table-view").hidden = cardsSelected;
+}
+
+const customerExportColumns = [
+  ["Nombre", (customer) => customer.customerName || ""],
+  ["Correo", (customer) => customer.customerEmail || ""],
+  ["Teléfono", (customer) => customer.customerPhone || ""],
+  ["Plan", (customer) => customer.businessPlan === "premium" ? "Premium" : customer.businessPlan === "free" ? "Free" : "Sin plan"],
+  ["Reservas", (customer) => Number(customer.totalBookings)],
+  ["Cliente desde", (customer) => formatTimestamp(customer.firstBookingAt)],
+  ["Fecha última reserva", (customer) => customer.lastBookingDate || ""],
+  ["Hora última reserva", (customer) => customer.lastBookingTime || ""],
+  ["Negocio", (customer) => customer.businessName || ""],
+  ["Servicio", (customer) => customer.serviceName || ""],
+];
+
+function safeSpreadsheetText(value) {
+  const text = String(value ?? "");
+  return /^[\s]*[=+@\-]/.test(text) ? `'${text}` : text;
+}
+
+function csvCell(value) {
+  return `"${safeSpreadsheetText(value).replaceAll('"', '""')}"`;
+}
+
+function xmlCell(value) {
+  const text = safeSpreadsheetText(value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+  return `<Cell><Data ss:Type="String">${text.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[character])}</Data></Cell>`;
+}
+
+function downloadCustomerFile(customers, format) {
+  const rows = [customerExportColumns.map(([heading]) => heading), ...customers.map((customer) => customerExportColumns.map(([, value]) => value(customer)))];
+  const content = format === "csv"
+    ? `\uFEFF${rows.map((row) => row.map(csvCell).join(",")).join("\r\n")}`
+    : `<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Clientes"><Table>${rows.map((row) => `<Row>${row.map(xmlCell).join("")}</Row>`).join("")}</Table></Worksheet></Workbook>`;
+  const mime = format === "csv" ? "text/csv;charset=utf-8" : "application/vnd.ms-excel;charset=utf-8";
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `clientes-${state.customerPlanFilter}.${format}`;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function exportCustomers(format, button) {
+  setBusy(button, true, "Preparando…");
+  setFeedback($("#customers-feedback"), "Preparando la descarga de todos los clientes filtrados…");
+  try {
+    const exported = [];
+    let offset = 0;
+    let hasMore = true;
+    while (hasMore) {
+      const params = new URLSearchParams({ offset: String(offset), search: state.customerSearch, plan: state.customerPlanFilter, export: "1" });
+      const result = await api(`/api/admin/customers?${params}`);
+      exported.push(...(Array.isArray(result.customers) ? result.customers : []));
+      hasMore = Boolean(result.hasMore);
+      offset += 500;
+      if (hasMore && offset > 100_000) throw new Error("La exportación supera el límite de registros por descarga.");
+    }
+    downloadCustomerFile(exported, format);
+    setFeedback($("#customers-feedback"), `${exported.length} clientes descargados en ${format.toUpperCase()}.`);
+  } catch (error) {
+    if (error.status === 401 || error.status === 403) {
+      showLogin(error.message || "Esta cuenta no tiene acceso al panel administrativo.");
+      return;
+    }
+    setFeedback($("#customers-feedback"), error.message || "No pudimos preparar la descarga.", true);
+  } finally {
+    setBusy(button, false);
   }
 }
 
@@ -546,6 +647,26 @@ $("#customer-search").addEventListener("input", (event) => {
   state.customerSearch = event.currentTarget.value.trim();
   window.clearTimeout(state.customerSearchTimer);
   state.customerSearchTimer = window.setTimeout(() => loadCustomers({ reset: true }), 250);
+});
+
+$("#customer-plan-filter").addEventListener("change", (event) => {
+  state.customerPlanFilter = event.currentTarget.value;
+  loadCustomers({ reset: true });
+});
+
+$("#customer-cards-tab").addEventListener("click", () => setCustomerView("cards"));
+$("#customer-table-tab").addEventListener("click", () => setCustomerView("table"));
+$("#customers-export-csv").addEventListener("click", (event) => exportCustomers("csv", event.currentTarget));
+$("#customers-export-xls").addEventListener("click", (event) => exportCustomers("xls", event.currentTarget));
+
+document.querySelectorAll("[role=tablist] .customer-view-tab").forEach((button) => {
+  button.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const next = button.id === "customer-cards-tab" ? $("#customer-table-tab") : $("#customer-cards-tab");
+    next.focus();
+    setCustomerView(next.id === "customer-cards-tab" ? "cards" : "table");
+  });
 });
 
 $("#customers-previous").addEventListener("click", () => {
