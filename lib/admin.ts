@@ -267,7 +267,11 @@ async function customersApi(request: Request, path: string) {
     if (!/^\d{1,6}$/.test(rawOffset)) return error(400, "La página solicitada no es válida.");
     const offset = Number(rawOffset);
     if (offset > 100_000) return error(400, "La página solicitada no es válida.");
+    const isExport = url.searchParams.get("export") === "1";
+    const pageSize = isExport ? 500 : CUSTOMER_PAGE_SIZE;
     const search = text(url.searchParams.get("search")).slice(0, 80);
+    const plan = url.searchParams.get("plan") ?? "all";
+    if (!new Set(["all", "free", "premium"]).has(plan)) return error(400, "El filtro de plan no es válido.");
     const pattern = `%${search}%`;
     const searchCondition = search
       ? sql<boolean>`bool_or(
@@ -275,6 +279,9 @@ async function customersApi(request: Request, path: string) {
           or ${appointments.customerEmail} ilike ${pattern}
           or ${appointments.customerPhone} ilike ${pattern}
         )`
+      : undefined;
+    const planCondition = plan !== "all"
+      ? sql<boolean>`(array_agg(${businesses.plan} order by ${appointments.createdAt} desc, ${appointments.id} desc))[1] = ${plan}`
       : undefined;
 
     const customerGroups = await db
@@ -284,14 +291,15 @@ async function customersApi(request: Request, path: string) {
         firstBookingAt: sql<Date>`min(${appointments.createdAt})`,
       })
       .from(appointments)
+      .leftJoin(businesses, eq(appointments.businessId, businesses.id))
       .groupBy(appointments.customerEmail)
-      .having(searchCondition)
+      .having(and(searchCondition, planCondition))
       .orderBy(desc(sql`min(${appointments.createdAt})`), desc(appointments.customerEmail))
-      .limit(CUSTOMER_PAGE_SIZE + 1)
+      .limit(pageSize + 1)
       .offset(offset);
 
-    const hasMore = customerGroups.length > CUSTOMER_PAGE_SIZE;
-    const page = customerGroups.slice(0, CUSTOMER_PAGE_SIZE);
+    const hasMore = customerGroups.length > pageSize;
+    const page = customerGroups.slice(0, pageSize);
     if (!page.length) {
       return Response.json({ customers: [], hasMore: false, offset }, { headers: NO_STORE });
     }
@@ -307,6 +315,7 @@ async function customersApi(request: Request, path: string) {
         lastBookingStatus: appointments.status,
         lastBookingNotes: appointments.notes,
         businessName: businesses.name,
+        businessPlan: businesses.plan,
         serviceName: services.name,
       })
       .from(appointments)
