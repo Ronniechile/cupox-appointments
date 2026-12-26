@@ -93,6 +93,30 @@ textarea { resize: vertical; }
 .admin-tabs { margin: 0 0 14px; display: flex; gap: 8px; border-bottom: 1px solid var(--line); }
 .admin-tab { min-height: 44px; padding: 10px 16px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); cursor: pointer; font-weight: 700; }
 .admin-tab[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--ink); }
+.usage-panel { margin-top: 14px; }
+.usage-section-heading { align-items: center; }
+#usage-period { min-width: 170px; min-height: 42px; }
+.usage-kpis { margin: 18px 0 24px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.usage-kpi { min-height: 142px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--paper) 35%, var(--card)); }
+.usage-kpi-label { color: var(--muted); font-size: 13px; font-weight: 600; }
+.usage-kpi-value { font: 700 clamp(30px, 4vw, 44px)/1 var(--mono); letter-spacing: -.06em; }
+.usage-kpi-note { color: var(--muted); font-size: 12px; }
+.usage-details { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(240px, .8fr); gap: 20px; }
+.usage-block { min-width: 0; }
+.usage-block h3 { margin-bottom: 6px; font-size: 18px; }
+.usage-block > p { margin-bottom: 14px; color: var(--muted); font-size: 12px; }
+.usage-chart { min-height: 220px; padding: 12px 4px 0; display: flex; align-items: stretch; gap: 5px; border-bottom: 1px solid var(--line); }
+.usage-chart-column { min-width: 0; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: end; gap: 7px; }
+.usage-chart-count { color: var(--muted); font: 500 10px/1 var(--mono); }
+.usage-chart-track { width: 100%; height: 155px; display: flex; align-items: end; justify-content: center; }
+.usage-chart-bar { width: min(100%, 28px); min-height: 2px; border-radius: 5px 5px 0 0; background: var(--accent); }
+.usage-chart-label { max-width: 100%; padding-bottom: 8px; overflow: hidden; color: var(--muted); font: 500 10px/1.2 var(--mono); text-overflow: clip; white-space: nowrap; }
+.usage-top-list, .usage-status-list { margin: 0; padding: 0; list-style: none; }
+.usage-top-list li, .usage-status-list li { padding: 10px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.usage-top-list li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.usage-top-list strong, .usage-status-list strong { font-family: var(--mono); white-space: nowrap; }
+.usage-breakdown { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.usage-breakdown h3 { margin-bottom: 4px; font-size: 16px; }
 .daily-reservations-panel { margin-top: 14px; }
 .daily-section-heading { align-items: center; }
 .date-picker-controls { display: flex; align-items: end; gap: 8px; }
@@ -212,6 +236,16 @@ textarea { resize: vertical; }
   .disclosure-label { font-size: 11px; }
   .admin-tabs { overflow-x: auto; }
   .admin-tab { flex: 0 0 auto; padding-inline: 12px; }
+  .usage-section-heading { align-items: stretch; }
+  .usage-section-heading .plan-filter, .usage-section-heading .plan-filter select { width: 100%; }
+  .usage-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .usage-kpi { min-height: 126px; padding: 13px; }
+  .usage-kpi-value { font-size: clamp(25px, 8vw, 36px); }
+  .usage-kpi-label { font-size: 12px; }
+  .usage-kpi-note { font-size: 11px; }
+  .usage-details { grid-template-columns: 1fr; }
+  .usage-chart { gap: 2px; }
+  .usage-chart-count, .usage-chart-label { font-size: 9px; }
   .daily-section-heading, .customers-section-heading { align-items: stretch; }
   .date-picker-controls { display: grid; grid-template-columns: 1fr 1fr; align-items: end; }
   .date-field { grid-column: 1 / -1; }

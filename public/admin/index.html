@@ -70,12 +70,21 @@
       <p id="global-feedback" class="feedback" role="status" aria-live="polite"></p>
 
       <div class="admin-tabs" role="tablist" aria-label="Secciones administrativas">
-        <button class="admin-tab" id="businesses-tab" type="button" role="tab" data-admin-tab="businesses" aria-controls="businesses-panel" aria-selected="true">Negocios</button>
+        <button class="admin-tab" id="usage-tab" type="button" role="tab" data-admin-tab="usage" aria-controls="usage-panel" aria-selected="true">Uso real</button>
+        <button class="admin-tab" id="businesses-tab" type="button" role="tab" data-admin-tab="businesses" aria-controls="businesses-panel" aria-selected="false" tabindex="-1">Negocios</button>
         <button class="admin-tab" id="reservations-tab" type="button" role="tab" data-admin-tab="reservations" aria-controls="daily-reservations-panel" aria-selected="false" tabindex="-1">Reservas por día</button>
         <button class="admin-tab" id="customers-tab" type="button" role="tab" data-admin-tab="customers" aria-controls="customers-panel" aria-selected="false" tabindex="-1">Clientes</button>
         <button class="admin-tab" id="categories-tab" type="button" role="tab" data-admin-tab="categories" aria-controls="categories-panel" aria-selected="false" tabindex="-1">Tipos de negocio</button>
       </div>
-      <section id="businesses-panel" class="workspace businesses-panel" role="tabpanel" aria-labelledby="businesses-tab">
+      <section id="usage-panel" class="workspace usage-panel" role="tabpanel" aria-labelledby="usage-tab">
+        <div class="section-heading usage-section-heading">
+          <div><p class="eyebrow">Actividad registrada</p><h2>Uso real de Cupox</h2><p>Reservas y actividad de negocios registradas en la plataforma; no incluye visitas anónimas a páginas.</p></div>
+          <label class="plan-filter"><span class="sr-only">Periodo de actividad</span><select id="usage-period"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option></select></label>
+        </div>
+        <p id="usage-feedback" class="feedback" role="status" aria-live="polite">Cargando actividad…</p>
+        <div id="usage-content" aria-busy="true"></div>
+      </section>
+      <section id="businesses-panel" class="workspace businesses-panel" role="tabpanel" aria-labelledby="businesses-tab" hidden>
         <div class="section-heading">
           <div><h2 id="businesses-title">Negocios</h2><p>Abre un negocio para ver sus servicios y cada servicio para consultar sus reservas.</p></div>
           <label class="search-field"><span class="sr-only">Buscar negocios</span><input id="business-search" type="search" placeholder="Buscar por negocio, correo o dirección" autocomplete="off" /></label>

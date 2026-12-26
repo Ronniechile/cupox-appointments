@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, ne, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import {
   appointments,
@@ -264,6 +264,69 @@ async function adminSnapshot() {
     },
     { headers: NO_STORE },
   );
+}
+
+async function adminUsage(request: Request) {
+  if (request.method !== "GET") return error(405, "Método no permitido.");
+  const url = new URL(request.url);
+  const rawDays = url.searchParams.get("days") ?? "30";
+  if (!new Set(["7", "30", "90"]).has(rawDays)) return error(400, "El período solicitado no es válido.");
+  const days = Number(rawDays);
+  const start = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+  const [businessTotals, bookingTotals, statusRows, dailyRows, topBusinesses] = await Promise.all([
+    db.select({
+      total: sql<number>`count(*)::int`,
+      active: sql<number>`count(*) filter (where ${businesses.status} = 'active')::int`,
+      newInPeriod: sql<number>`count(*) filter (where ${businesses.createdAt} >= ${start})::int`,
+    }).from(businesses),
+    db.select({
+      total: sql<number>`count(*)::int`,
+      uniqueCustomers: sql<number>`count(distinct lower(${appointments.customerEmail}))::int`,
+      activeBusinesses: sql<number>`count(distinct ${businesses.id}) filter (where ${businesses.status} = 'active')::int`,
+    }).from(appointments)
+      .leftJoin(businesses, eq(appointments.businessId, businesses.id))
+      .where(gte(appointments.createdAt, start)),
+    db.select({ status: appointments.status, count: sql<number>`count(*)::int` })
+      .from(appointments)
+      .where(gte(appointments.createdAt, start))
+      .groupBy(appointments.status),
+    db.select({
+      day: sql<string>`to_char(date_trunc('day', ${appointments.createdAt} at time zone 'America/Santiago'), 'YYYY-MM-DD')`,
+      count: sql<number>`count(*)::int`,
+    }).from(appointments)
+      .where(gte(appointments.createdAt, start))
+      .groupBy(sql`date_trunc('day', ${appointments.createdAt} at time zone 'America/Santiago')`)
+      .orderBy(sql`date_trunc('day', ${appointments.createdAt} at time zone 'America/Santiago')`),
+    db.select({ name: businesses.name, count: sql<number>`count(${appointments.id})::int` })
+      .from(appointments)
+      .innerJoin(businesses, eq(appointments.businessId, businesses.id))
+      .where(gte(appointments.createdAt, start))
+      .groupBy(businesses.id, businesses.name)
+      .orderBy(desc(sql`count(${appointments.id})`), asc(businesses.name))
+      .limit(5),
+  ]);
+
+  const countsByStatus = Object.fromEntries(statusRows.map((row) => [row.status, Number(row.count)]));
+  const byDay = dailyRows.map((row) => ({ day: row.day, count: Number(row.count) }));
+  return Response.json({
+    days,
+    generatedAt: new Date().toISOString(),
+    businesses: {
+      total: Number(businessTotals[0]?.total ?? 0),
+      active: Number(businessTotals[0]?.active ?? 0),
+      newInPeriod: Number(businessTotals[0]?.newInPeriod ?? 0),
+    },
+    bookings: {
+      total: Number(bookingTotals[0]?.total ?? 0),
+      uniqueCustomers: Number(bookingTotals[0]?.uniqueCustomers ?? 0),
+      activeBusinesses: Number(bookingTotals[0]?.activeBusinesses ?? 0),
+      confirmed: countsByStatus.confirmed ?? 0,
+      cancelled: countsByStatus.cancelled ?? 0,
+    },
+    byDay,
+    topBusinesses: topBusinesses.map((row) => ({ name: row.name, count: Number(row.count) })),
+  }, { headers: NO_STORE });
 }
 
 async function customersApi(request: Request, path: string) {
@@ -849,6 +912,7 @@ export async function adminApi(request: Request, path: string) {
   const authorization = await requireAdmin(request);
   if (authorization.response) return authorization.response;
   if (path === "/api/admin" && request.method === "GET") return adminSnapshot();
+  if (path === "/api/admin/usage") return adminUsage(request);
   if (path === "/api/admin/customers" || path === "/api/admin/customers/history") return customersApi(request, path);
   if (path === "/api/admin/categories" || path.startsWith("/api/admin/categories/")) return categoriesApi(request, path);
   if (/^\/api\/admin\/businesses\/[^/]+\/services$/.test(path) || path.startsWith("/api/admin/services/")) return servicesApi(request, path);

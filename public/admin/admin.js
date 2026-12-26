@@ -4,7 +4,7 @@ const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (character
 const currency = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
 const sectorName = (id) => (state.snapshot?.categories || []).find((category) => category.id === id)?.name;
 const localISODate = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-const state = { snapshot: null, email: "", editingBusinessId: null, serviceBusinessId: null, editingServiceId: null, pendingConfirm: null, businessSearch: "", businessPlanFilter: "premium", expandedBusinesses: new Set(), expandedServices: new Set(), activeTab: "businesses", selectedDate: localISODate(), customers: [], customerOffset: 0, customerSearch: "", customerPlanFilter: "all", customerBookingFilter: "all", customerView: "cards", customerHasMore: false, customerLoading: false, customerRequestId: 0, customerSearchTimer: null, expandedBusinessId: "", customerHistoryBusinessId: "", customerHistory: [], customerHistoryError: "" };
+const state = { snapshot: null, email: "", editingBusinessId: null, serviceBusinessId: null, editingServiceId: null, pendingConfirm: null, businessSearch: "", businessPlanFilter: "premium", expandedBusinesses: new Set(), expandedServices: new Set(), activeTab: "usage", usage: null, usageRequestId: 0, selectedDate: localISODate(), customers: [], customerOffset: 0, customerSearch: "", customerPlanFilter: "all", customerBookingFilter: "all", customerView: "cards", customerHasMore: false, customerLoading: false, customerRequestId: 0, customerSearchTimer: null, expandedBusinessId: "", customerHistoryBusinessId: "", customerHistory: [], customerHistoryError: "" };
 
 async function api(path, options = {}) {
   const headers = new Headers(options.headers || {});
@@ -115,6 +115,61 @@ function renderDailyReservations() {
   </article>`).join("") : '<p class="empty-state">No hay reservas para este día.</p>';
 }
 
+function renderUsage(data) {
+  const content = $("#usage-content");
+  const days = Number(data.days) || 30;
+  const bookings = data.bookings || {};
+  const businesses = data.businesses || {};
+  const dayRows = Array.isArray(data.byDay) ? data.byDay : [];
+  const topBusinesses = Array.isArray(data.topBusinesses) ? data.topBusinesses : [];
+  const peak = Math.max(1, ...dayRows.map((row) => Number(row.count) || 0));
+  const labelStep = Math.max(1, Math.ceil(dayRows.length / 8));
+  const chart = dayRows.length ? `<div class="usage-chart" role="img" aria-label="Reservas creadas por día durante los últimos ${days} días">${dayRows.map((row, index) => {
+    const count = Number(row.count) || 0;
+    const height = Math.max(2, Math.round((count / peak) * 100));
+    const parts = String(row.day).split("-");
+    const label = parts.length === 3 ? `${parts[2]}/${parts[1]}` : row.day;
+    return `<div class="usage-chart-column" title="${escapeHTML(label)}: ${count} ${count === 1 ? "reserva" : "reservas"}"><span class="usage-chart-count">${count || ""}</span><div class="usage-chart-track"><div class="usage-chart-bar" style="height:${height}%"></div></div><span class="usage-chart-label">${index % labelStep === 0 || index === dayRows.length - 1 ? escapeHTML(label) : ""}</span></div>`;
+  }).join("")}</div>` : '<p class="empty-state">Todavía no hay reservas creadas en este período.</p>';
+  const topList = topBusinesses.length ? `<ol class="usage-top-list">${topBusinesses.map((business) => `<li><span>${escapeHTML(business.name)}</span><strong>${Number(business.count) || 0}</strong></li>`).join("")}</ol>` : '<p class="empty-state">Sin actividad de reservas para mostrar.</p>';
+  content.innerHTML = `<div class="usage-kpis">
+    <article class="usage-kpi"><span class="usage-kpi-label">Reservas creadas</span><strong class="usage-kpi-value">${Number(bookings.total) || 0}</strong><span class="usage-kpi-note">En los últimos ${days} días; considera también las canceladas.</span></article>
+    <article class="usage-kpi"><span class="usage-kpi-label">Negocios activos con reservas</span><strong class="usage-kpi-value">${Number(bookings.activeBusinesses) || 0}</strong><span class="usage-kpi-note">De ${Number(businesses.active) || 0} negocios activos en total.</span></article>
+    <article class="usage-kpi"><span class="usage-kpi-label">Clientes únicos</span><strong class="usage-kpi-value">${Number(bookings.uniqueCustomers) || 0}</strong><span class="usage-kpi-note">Correos distintos que reservaron durante el período.</span></article>
+    <article class="usage-kpi"><span class="usage-kpi-label">Nuevos negocios</span><strong class="usage-kpi-value">${Number(businesses.newInPeriod) || 0}</strong><span class="usage-kpi-note">De ${Number(businesses.total) || 0} negocios registrados en total.</span></article>
+  </div>
+  <div class="usage-details">
+    <section class="usage-block"><h3>Reservas a lo largo del tiempo</h3><p>Conteo por fecha de creación, en hora de Santiago.</p>${chart}</section>
+    <section class="usage-block"><h3>Negocios con más reservas</h3><p>Ordenados por reservas creadas en este período.</p>${topList}
+      <div class="usage-breakdown"><h3>Estado de las reservas</h3><ul class="usage-status-list"><li><span>Confirmadas</span><strong>${Number(bookings.confirmed) || 0}</strong></li><li><span>Canceladas</span><strong>${Number(bookings.cancelled) || 0}</strong></li></ul></div>
+    </section>
+  </div>`;
+  content.setAttribute("aria-busy", "false");
+}
+
+async function loadUsage() {
+  const requestId = ++state.usageRequestId;
+  const days = $("#usage-period").value || "30";
+  $("#usage-content").setAttribute("aria-busy", "true");
+  setFeedback($("#usage-feedback"), "Consultando datos reales…");
+  try {
+    const data = await api(`/api/admin/usage?days=${encodeURIComponent(days)}`);
+    if (requestId !== state.usageRequestId) return;
+    state.usage = data;
+    renderUsage(data);
+    const updated = formatTimestamp(data.generatedAt);
+    setFeedback($("#usage-feedback"), `Actualizado ${updated}. Métricas basadas en registros de reservas y cuentas.`);
+  } catch (error) {
+    if (requestId !== state.usageRequestId) return;
+    if (error.status === 401 || error.status === 403) {
+      showLogin(error.message || "Tu sesión ya no tiene acceso al panel.");
+      return;
+    }
+    setFeedback($("#usage-feedback"), error.message, true);
+    $("#usage-content").setAttribute("aria-busy", "false");
+  }
+}
+
 function setActiveTab(tab) {
   state.activeTab = tab;
   document.querySelectorAll("[data-admin-tab]").forEach((button) => {
@@ -122,10 +177,12 @@ function setActiveTab(tab) {
     button.setAttribute("aria-selected", String(selected));
     button.tabIndex = selected ? 0 : -1;
   });
+  $("#usage-panel").hidden = tab !== "usage";
   $("#businesses-panel").hidden = tab !== "businesses";
   $("#daily-reservations-panel").hidden = tab !== "reservations";
   $("#customers-panel").hidden = tab !== "customers";
   $("#categories-panel").hidden = tab !== "categories";
+  if (tab === "usage") loadUsage();
   if (tab === "customers") loadCustomers();
 }
 
@@ -499,6 +556,7 @@ async function loadDashboard() {
     renderBusinesses(snapshot.businesses || []);
     renderCategories();
     renderDailyReservations();
+    if (state.activeTab === "usage") await loadUsage();
     if (state.activeTab === "customers") await loadCustomers();
     setFeedback($("#global-feedback"), "Datos actualizados.");
     return true;
@@ -617,6 +675,8 @@ $("#signout-button").addEventListener("click", async () => {
     await api("/api/auth/sign-out", { method: "POST" });
   } finally {
     state.snapshot = null;
+    state.usage = null;
+    state.usageRequestId += 1;
     state.email = "";
     state.customerRequestId += 1;
     state.customerLoading = false;
@@ -637,6 +697,8 @@ $("#business-plan-filter").addEventListener("change", (event) => {
   state.businessPlanFilter = event.currentTarget.value;
   renderBusinesses();
 });
+
+$("#usage-period").addEventListener("change", loadUsage);
 
 document.querySelectorAll("[data-admin-tab]").forEach((button) => {
   button.addEventListener("click", () => setActiveTab(button.dataset.adminTab));
