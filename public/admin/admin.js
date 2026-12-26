@@ -140,6 +140,7 @@ function renderUsage(data) {
     <article class="usage-kpi"><span class="usage-kpi-label">Tasa de cancelación</span><strong class="usage-kpi-value">${cancellationRate}</strong><span class="usage-kpi-note">${cancelledBookings} de ${totalBookings} reservas creadas en los últimos ${days} días.</span></article>
     <article class="usage-kpi"><span class="usage-kpi-label">Negocios activos con reservas</span><strong class="usage-kpi-value">${Number(bookings.activeBusinesses) || 0}</strong><span class="usage-kpi-note">De ${Number(businesses.active) || 0} negocios activos en total.</span></article>
     <article class="usage-kpi"><span class="usage-kpi-label">Clientes únicos</span><strong class="usage-kpi-value">${Number(bookings.uniqueCustomers) || 0}</strong><span class="usage-kpi-note">Correos distintos que reservaron durante el período.</span></article>
+    <article class="usage-kpi"><span class="usage-kpi-label">Clientes recurrentes</span><strong class="usage-kpi-value">${Number(bookings.recurringCustomers) || 0}</strong><span class="usage-kpi-note">Clientes con más de una reserva creada en los últimos ${days} días; incluye cancelaciones.</span></article>
     <article class="usage-kpi"><span class="usage-kpi-label">Nuevos negocios</span><strong class="usage-kpi-value">${Number(businesses.newInPeriod) || 0}</strong><span class="usage-kpi-note">De ${Number(businesses.total) || 0} negocios registrados en total.</span></article>
   </div>
   <div class="usage-details">

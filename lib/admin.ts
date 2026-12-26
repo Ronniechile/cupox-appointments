@@ -274,7 +274,15 @@ async function adminUsage(request: Request) {
   const days = Number(rawDays);
   const start = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
-  const [businessTotals, bookingTotals, statusRows, dailyRows, topBusinesses] = await Promise.all([
+  const repeatCustomerGroups = db.select({
+    email: sql<string>`lower(${appointments.customerEmail})`,
+  }).from(appointments)
+    .where(gte(appointments.createdAt, start))
+    .groupBy(sql`lower(${appointments.customerEmail})`)
+    .having(sql`count(*) > 1`)
+    .as("repeat_customers");
+
+  const [businessTotals, bookingTotals, recurringCustomerTotals, statusRows, dailyRows, topBusinesses] = await Promise.all([
     db.select({
       total: sql<number>`count(*)::int`,
       active: sql<number>`count(*) filter (where ${businesses.status} = 'active')::int`,
@@ -287,6 +295,7 @@ async function adminUsage(request: Request) {
     }).from(appointments)
       .leftJoin(businesses, eq(appointments.businessId, businesses.id))
       .where(gte(appointments.createdAt, start)),
+    db.select({ count: sql<number>`count(*)::int` }).from(repeatCustomerGroups),
     db.select({ status: appointments.status, count: sql<number>`count(*)::int` })
       .from(appointments)
       .where(gte(appointments.createdAt, start))
@@ -320,6 +329,7 @@ async function adminUsage(request: Request) {
     bookings: {
       total: Number(bookingTotals[0]?.total ?? 0),
       uniqueCustomers: Number(bookingTotals[0]?.uniqueCustomers ?? 0),
+      recurringCustomers: Number(recurringCustomerTotals[0]?.count ?? 0),
       activeBusinesses: Number(bookingTotals[0]?.activeBusinesses ?? 0),
       confirmed: countsByStatus.confirmed ?? 0,
       cancelled: countsByStatus.cancelled ?? 0,
