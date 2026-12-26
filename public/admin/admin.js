@@ -123,6 +123,9 @@ function renderUsage(data) {
   const totalBookings = Number(bookings.total) || 0;
   const cancelledBookings = Number(bookings.cancelled) || 0;
   const cancellationRate = totalBookings ? `${((cancelledBookings / totalBookings) * 100).toFixed(1).replace(".", ",")}%` : "—";
+  const uniqueCustomers = Number(bookings.uniqueCustomers) || 0;
+  const recurringCustomers = Number(bookings.recurringCustomers) || 0;
+  const recurrenceRate = uniqueCustomers ? `${((recurringCustomers / uniqueCustomers) * 100).toFixed(1).replace(".", ",")}%` : "—";
   const dayRows = Array.isArray(data.byDay) ? data.byDay : [];
   const topBusinesses = Array.isArray(data.topBusinesses) ? data.topBusinesses : [];
   const peak = Math.max(1, ...dayRows.map((row) => Number(row.count) || 0));
@@ -140,7 +143,7 @@ function renderUsage(data) {
     <article class="usage-kpi"><span class="usage-kpi-label">Tasa de cancelación</span><strong class="usage-kpi-value">${cancellationRate}</strong><span class="usage-kpi-note">${cancelledBookings} de ${totalBookings} reservas creadas en los últimos ${days} días.</span></article>
     <article class="usage-kpi"><span class="usage-kpi-label">Negocios activos con reservas</span><strong class="usage-kpi-value">${Number(bookings.activeBusinesses) || 0}</strong><span class="usage-kpi-note">De ${Number(businesses.active) || 0} negocios activos en total.</span></article>
     <article class="usage-kpi"><span class="usage-kpi-label">Clientes únicos</span><strong class="usage-kpi-value">${Number(bookings.uniqueCustomers) || 0}</strong><span class="usage-kpi-note">Correos distintos que reservaron durante el período.</span></article>
-    <article class="usage-kpi"><span class="usage-kpi-label">Clientes recurrentes</span><strong class="usage-kpi-value">${Number(bookings.recurringCustomers) || 0}</strong><span class="usage-kpi-note">Clientes con más de una reserva creada en los últimos ${days} días; incluye cancelaciones.</span></article>
+    <article class="usage-kpi"><span class="usage-kpi-label">Tasa de recurrencia</span><strong class="usage-kpi-value">${recurrenceRate}</strong><span class="usage-kpi-note">${recurringCustomers} de ${uniqueCustomers} clientes únicos tuvieron más de una reserva creada en los últimos ${days} días; incluye cancelaciones.</span></article>
     <article class="usage-kpi"><span class="usage-kpi-label">Nuevos negocios</span><strong class="usage-kpi-value">${Number(businesses.newInPeriod) || 0}</strong><span class="usage-kpi-note">De ${Number(businesses.total) || 0} negocios registrados en total.</span></article>
   </div>
   <div class="usage-details">
